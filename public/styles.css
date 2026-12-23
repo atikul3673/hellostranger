@@ -210,3 +210,4 @@ html.lang-chosen #langSplash{display:none!important}
 main{padding-bottom:110px}
 footer{padding-bottom:110px}
 @media(min-width:761px){#bottomNav{border-left:1px solid var(--border);border-right:1px solid var(--border);border-radius:18px 18px 0 0}}
+.credit{font-size:10px;opacity:.45;margin-top:6px}
