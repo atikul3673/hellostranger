@@ -11,7 +11,7 @@
 <main>
   <h1 style="font-size:30px">🔒 HelloStranger Admin</h1>
   <p class="small">ব্যক্তিগত inbox — শুধু developer-এর জন্য। Private inbox — developer only.</p>
-  <p class="small">⚠️ মতামত ও বার্তা server-এর memory-তে থাকে; server restart/redeploy হলে মুছে যাবে। Reviews and messages live in server memory and reset on restart/redeploy.</p>
+  <p class="small">⚠️ মতামত, বার্তা ও visitor হিসাব server-এর memory-তে থাকে; server restart/redeploy হলে মুছে যাবে। Reviews, messages and visitor counts live in server memory and reset on restart/redeploy.</p>
   <form id="keyForm" class="card">
     <label class="field"><span>Admin key / গোপন key</span>
       <input id="keyInput" type="password" autocomplete="current-password"></label>
@@ -19,6 +19,8 @@
     <p class="small" id="keyStatus" hidden></p>
   </form>
   <div id="adminBody" hidden>
+    <div class="card"><h3>📊 Visitor হিসাব / Visitor analytics</h3><div id="analytics"></div>
+      <p class="small">শুধু সংখ্যা — নাম, IP বা ব্যক্তিগত তথ্য রাখা হয় না। Counts only — no names, IPs or personal data.</p></div>
     <div class="card"><h3>Rating summary / সারসংক্ষেপ</h3><div id="summary"></div></div>
     <div class="card"><h3>✉️ Private messages / ব্যক্তিগত বার্তা</h3><div id="messages"></div></div>
     <div class="card"><h3>⭐ Public comments / প্রকাশ্য মতামত</h3><div id="comments"></div></div>
@@ -44,6 +46,26 @@ async function load() {
   $('keyStatus').hidden = true;
   const d = await r.json();
   $('adminBody').hidden = false;
+  const a = d.analytics || {};
+  const agg = obj => Object.entries(obj || {}).sort((x, y) => y[1] - x[1])
+    .map(([k, v]) => esc(k) + ': <b>' + v + '</b>').join(' · ') || '—';
+  const ref = a.referrers || {};
+  $('analytics').innerHTML =
+    '<div class="statGrid">' +
+    '<div class="stat"><b>' + (a.visits || 0) + '</b><span>মোট visit<br>Total visits</span></div>' +
+    '<div class="stat"><b>' + (a.uniqueVisitors || 0) + '</b><span>আলাদা visitor<br>Unique visitors</span></div>' +
+    '<div class="stat"><b>' + (a.visitsToday || 0) + '</b><span>আজকের visit<br>Visits today</span></div>' +
+    '<div class="stat"><b>' + (a.uniqueToday || 0) + '</b><span>আজকের আলাদা visitor<br>Unique today</span></div>' +
+    '<div class="stat"><b>' + (a.chatsStarted || 0) + '</b><span>Chat শুরু<br>Chats started</span></div>' +
+    '<div class="stat"><b>' + (a.voiceCallsStarted || 0) + '</b><span>Voice call শুরু<br>Voice calls</span></div>' +
+    '</div>' +
+    '<p>কোথা থেকে এসেছে / Source: Facebook <b>' + (ref.facebook || 0) + '</b> · Google <b>' + (ref.google || 0) +
+    '</b> · সরাসরি/Direct <b>' + (ref.direct || 0) + '</b> · অন্য/Other <b>' + (ref.other || 0) + '</b></p>' +
+    '<p>দেশ / Countries: ' + agg(a.countries) + '</p>' +
+    '<p>জেলা বাছাই / District selections: ' + agg(a.districts) + '</p>' +
+    '<p>কাদের সঙ্গে / Scope: সারা বিশ্ব/Worldwide <b>' + ((a.scopes || {}).world || 0) +
+    '</b> · শুধু বাংলাদেশ/Only BD <b>' + ((a.scopes || {}).bd || 0) + '</b></p>' +
+    '<p>আগ্রহ / Interests: ' + agg(a.interests) + '</p>';
   const tags = Object.entries(d.summary.tags || {}).map(([k, v]) => esc(k) + ': ' + v).join(' · ') || '—';
   $('summary').innerHTML = d.summary.count
     ? '<b>' + stars(Math.round(d.summary.average)) + ' ' + d.summary.average + '</b> (' + d.summary.count + ' reviews)<br><span class="small">' + tags + '</span>'

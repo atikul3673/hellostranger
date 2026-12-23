@@ -46,12 +46,39 @@
       <li data-i18n="p3">🎮 Games inside the chat</li>
       <li data-i18n="p4">⏭️ Skip whenever you like</li>
     </ul>
+    <div class="rulesCard" aria-label="Rules">
+      <h2 data-i18n="rulesTitle">🤝 Our simple rules</h2>
+      <ul class="rulesList">
+        <li><b>18+</b><span data-i18n="rule18">Adults only. If you are younger, please do not use HelloStranger.</span></li>
+        <li><b data-i18n="ruleRespectTag">RESPECT</b><span data-i18n="ruleRespect">Be kind. No harassment, threats, bullying or hate.</span></li>
+        <li><b data-i18n="ruleCleanTag">CLEAN</b><span data-i18n="ruleClean">No sexual content. Do not send it or ask for it.</span></li>
+        <li><b data-i18n="rulePrivateTag">PRIVATE</b><span data-i18n="rulePrivate">Keep phone numbers, links, social accounts and your address to yourself.</span></li>
+        <li><b data-i18n="ruleNoAdsTag">NO ADS</b><span data-i18n="ruleNoAds">No promoting, selling, scams or anything illegal.</span></li>
+        <li><b data-i18n="ruleReportTag">REPORT</b><span data-i18n="ruleReport">Report rule-breakers. Reporting blocks that person and stops you being matched with them again.</span></li>
+      </ul>
+      <p class="small" data-i18n="rulesNote">Chats are relayed only and are not stored on our server — not even reported chats are saved.</p>
+    </div>
     <label class="field"><span data-i18n="nickname">Your nickname (optional)</span>
       <input id="nickname" maxlength="24" placeholder="Stranger" autocomplete="off">
     </label>
     <label class="field"><span data-i18n="country">Your country (if not detected)</span>
       <select id="countrySelect"></select>
     </label>
+    <div class="field"><span data-i18n="scopeLabel">Who do you want to meet?</span>
+      <div class="modeRow" role="group" aria-label="Scope">
+        <button type="button" id="scopeWorldBtn" class="modeBtn" data-i18n="scopeWorld">🌍 Worldwide</button>
+        <button type="button" id="scopeBdBtn" class="modeBtn" data-i18n="scopeBd">🇧🇩 Only Bangladesh</button>
+      </div>
+      <p class="small" data-i18n="scopeNote">Worldwide is the default. Choosing a district below switches to Only Bangladesh.</p>
+    </div>
+    <div class="field"><span data-i18n="interestsLabel">Match by interests (optional)</span>
+      <div id="interestChips" class="interestChips"></div>
+      <div class="interestAdd">
+        <input id="interestInput" maxlength="24" data-i18n-ph="interestPh" placeholder="Add your own interest…" autocomplete="off">
+        <button type="button" id="interestAddBtn" class="ghost" data-i18n="addInterest">Add</button>
+      </div>
+      <p class="small" data-i18n="interestsNote">We look for someone who shares an interest first, then widen after a short wait.</p>
+    </div>
     <label class="field"><span data-i18n="whoChat">Who do you want to chat with? (optional)</span>
       <select id="districtSelect"><option value="">🌍 সারা বিশ্ব / Whole world (default)</option></select>
     </label>

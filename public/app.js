@@ -16,11 +16,11 @@ const store = {
   get(k, d) { try { const v = JSON.parse(localStorage.getItem('hs_' + k)); return v === null ? d : v; } catch { return d; } },
   set(k, v) { try { localStorage.setItem('hs_' + k, JSON.stringify(v)); } catch {} }
 };
-let settings = Object.assign({ meet: 'anyone', showCountry: true, saveHistory: true, sounds: true, darkMode: true, country: 'BD', nickname: '', district: '', upazila: '', lang: '', mode: 'text' }, store.get('settings', {}));
+let settings = Object.assign({ meet: 'anyone', showCountry: true, saveHistory: true, sounds: true, darkMode: true, country: 'BD', nickname: '', district: '', upazila: '', lang: '', mode: 'text', scope: 'world', interests: [] }, store.get('settings', {}));
 /* ---------- language: বাংলা / English ---------- */
 const I18N = {
-en:{tabChat:'💬 Chat',tabFriends:'👥 Friends',tabHistory:'🕘 History',tabSettings:'⚙️ Settings',h1:'Two people. One hello.',lead:'Press start and you are talking to someone new, anywhere in the world. No account, no profile, and your messages are never stored on our server.',p1:'✍️ Text first, no sign-up',p2:'📞 Audio / video call only if both of you agree',p3:'🎮 Games inside the chat',p4:'⏭️ Skip whenever you like',nickname:'Your nickname (optional)',country:'Your country (if not detected)',whoChat:'Who do you want to chat with? (optional)',upazila:'Upazila (optional)',areaNote:'By default you chat with anyone in the whole world. Pick a district/upazila and we look for nearby people first; if none is found, after a short wait we match you with anyone. Your district/upazila is shown to the other person only if you pick it.',age:'I am 18 or older and I agree to be kind and keep personal details private.',start:'▶ Start chatting',warn:'Adults only (18+). Never share your phone number, address, passwords or money details with a stranger.',faq:'Questions',notStored:'🔒 Not stored on server',typing:'Stranger is typing…',invitePlay:'Invite them to play',skip:'Skip',say:'Say something…',friends:'Friends',friendsNote:'People you both chose to keep in touch with. Saved only in this browser — no account needed.',history:'History',historyNote:'Your recent chats in this browser (7 days). Never on our server.',clearHistory:'Clear history',settings:'Chat settings',settingsNote:'Who you meet and your country count from your next chat. This one stays as it is.',whoMeet:'Who you meet',showCountry:'Show my country',showCountryNote:'People you meet see your country, never more.',passport:'Passport',saveHistory:'Save chats in History',saveHistoryNote:'Your chats stay in this browser for 7 days, never on our servers.',device:'This device',sounds:'Sounds',soundsNote:'A chime when someone is found or writes.',dark:'Dark mode',darkNote:'Light text on a dark page.',backChat:'💬 Back to the chat',footer:'HelloStranger — be kind, stay safe. Adults only (18+).',mute:'🎙️ Mute',unmute:'🔇 Unmute',camOff:'📷 Camera off',camOn:'📷 Camera on',endCall:'End call',wholeWorld:'🌍 Whole world / সারা বিশ্ব (default)',anyUpazila:'Any upazila / সব উপজেলা',anyone:'Anyone, anywhere',only:'only',finding:'Finding someone…',waiting:'Waiting for a stranger…',looking:'Looking for a stranger… If nobody is online yet, stay a moment or invite a friend with the share button ↗',matched:'You are chatting with {where}. Say hi!\nBe kind, and keep personal details to yourself.\nMessages are relayed only and never saved on our server.',left:'Stranger left',leftMsg:'The stranger left. Press Skip to meet someone new.',reported:'Reported. You will not be matched with them again. Press Skip for someone new.',blocked:'Blocked. You will not be matched with them again. Press Skip for someone new.',keepSent:'🤝 Keep-in-touch sent. If they agree too, they will be saved in Friends.',keepTheirs:'🤝 They want to keep in touch. Tap 🤝 if you agree too.',keepBoth:'🤝 You both chose Keep in touch. Saved in Friends (this browser only).',accept:'Accept',decline:'Decline',cancel:'Cancel',report:'Report',blockOnly:'Block only',reportQ:'Report this person?<br>You will not be matched with them again.',gameInvite:'🎮 They invited you to play <b>{game}</b>.',gameDeclined:'They declined the game.',gameEnded:'Game ended.',gameStarted:'🎮 {game} started.',invited:'🎮 Invited them to play {game}…',waitMatch:'Wait until you are matched with someone.',callReq:'{kind} call request.<br>Only accept if you want to talk.',audio:'📞 Audio',video:'🎥 Video',callRequested:'{kind} call requested. Waiting for them to accept…',callDeclined:'Call declined. You can keep chatting.',callEnded:'Call ended. Back to chat.',noMedia:'Camera/microphone permission was not given, so the call cannot start.',connecting:'{kind} call connecting…',connected:'{kind} call connected',connLost:'Connection lost. Press Skip to try again.',couldNot:'Could not connect. Check your internet and press Skip.',ageAlert:'Please confirm you are 18 or older.',linkCopied:'Link copied. Send it to a friend!',online:'online',onlineNow:'Online',somewhere:'🌍 Somewhere',passportCount:'Countries you have met: {n}',noFriends:'No friends yet. Chat with someone and both tap 🤝.',noHistory:'No saved chats yet.',quitGame:'Quit game',yourTurn:'Your turn',theirTurn:'Their turn',youAre:'You are',pickOne:'Pick one',chooseOne:'Choose one',waitingThem:'Waiting for them…',draw:'draw!',youWin:'You win! 🎉',theyWin:'They win.',matchedChoice:'🎮 You matched! Same choice.',diffChoice:'🎮 Different choices — ask them why!',aiNotice:'No human found yet, so your AI friend Maya 🤖 has come to chat. When a human arrives, we will tell you.',aiSub:'🤖 AI friend — not a human · Not stored on server',aiTyping:'Maya 🤖 is typing…',humanArrived:'🎉 A human has arrived! Connecting you in {n}s…',stayWithAi:'Stay with AI',aiTitle:'Maya 🤖 AI Friend',modeLabel:'How do you want to chat?',modeText:'💬 Text chat',modeVoice:'🎙️ Voice chat',modeNoteText:'Text first. Call only if both of you agree.',modeNoteVoice:'Voice first: you connect by voice with someone who also chose voice. Microphone permission is needed.',inAppTitle:'Facebook / Messenger detected',inAppText:'Voice audio may fail inside this in-app browser. Please open this page in Chrome or Safari for voice chat.',openChrome:'Open in Chrome',findingVoice:'Finding someone…',findingVoiceNote:'Waiting for another voice user to join. Keep this page open.',voiceAiOfferText:'No one yet? Our AI friend Maya 🤖 can text-chat with you while you wait.',voiceAiBtn:'💬 Text chat with AI friend',connectingVoice:'Connecting…',connectedVoice:'Connected',blockReport:'🚩 Block and report',addFriend:'+ Add friend',keepPrivate:'Keep your name and number private',endBtn:'📞 End',nextBtn:'⏭️ Next',callEndedTitle:'Call ended',endedWith:'You spoke with {name} for {time}',rateQ:'How was the conversation & voice quality?',tagRespectful:'Respectful',tagClear:'Clear Audio',tagVibe:'Great Vibe',tagLag:'Lag / 3G Issue',tagLoud:'Too Loud',ratingThanks:'Thanks for your feedback!',findNext:'⏭️ Find Next',reportPartner:'🚩 Report Partner',backHome:'Back to home',micDenied:'Microphone permission was not given, so voice chat cannot start. You can allow the microphone in your browser settings, or switch to text chat.',switchText:'💬 Switch to text chat',prefWhole:'🌍 Whole world',youAreCode:'You are {name} in this call',reviewsTitle:'⭐ Reviews',reviewsEmpty:'No reviews yet. After a call you can rate and write one.',reviewsCount:'{avg} average · {n} reviews',devMsgBtn:'✉️ Message the developer privately',devMsgNote:'🔒 This message is private. Only the developer can read it — it is never shown publicly.',devMsgName:'Your name (optional)',devMsgContact:'Contact for reply (optional)',devMsgText:'Your message',devMsgSend:'Send privately',devMsgSent:'✅ Sent privately. Thank you!',devMsgFail:'Could not send. Please try again.',devMsgEmpty:'Please write a message first.',reviewCommentLabel:'Write a public comment (optional)',reviewCommentPh:'How was HelloStranger for you?',reviewCommentNote:'Your comment will be public with your codename. No phone numbers or links, please.',reviewSubmit:'Submit review',reviewNeedStars:'Please tap the stars first ⭐',reviewRejected:'Comment not accepted: please remove phone numbers, links or abusive words.',reviewRate:'Too many reviews — please wait a little.',reviewFail:'Could not submit. Please try again.'},
-bn:{tabChat:'💬 চ্যাট',tabFriends:'👥 বন্ধু',tabHistory:'🕘 ইতিহাস',tabSettings:'⚙️ সেটিংস',h1:'দুজন মানুষ। একটা হ্যালো।',lead:'Start চাপলেই পৃথিবীর যেকোনো জায়গার নতুন কারো সঙ্গে কথা বলতে পারবেন। কোনো account নেই, profile নেই, আর আপনার message আমাদের server-এ কখনো জমা থাকে না।',p1:'✍️ আগে লেখা chat, sign-up লাগবে না',p2:'📞 Audio / video call শুধু দুজনেই রাজি হলে',p3:'🎮 Chat-এর ভেতরেই games',p4:'⏭️ যখন খুশি Skip করুন',nickname:'আপনার nickname (ঐচ্ছিক)',country:'আপনার দেশ (ধরা না পড়লে)',whoChat:'কাদের সঙ্গে chat করতে চান? (ঐচ্ছিক)',upazila:'উপজেলা (ঐচ্ছিক)',areaNote:'Default-এ সারা বিশ্বের যে কারো সঙ্গে chat হবে। জেলা/উপজেলা বাছলে আগে কাছের মানুষ খুঁজবে, না পেলে কিছুক্ষণ পর সবার সঙ্গে মিলিয়ে দেবে। জেলা/উপজেলা বাছলেই শুধু সেটা অপরজন দেখতে পাবে।',age:'আমার বয়স ১৮ বা তার বেশি এবং আমি ভদ্র আচরণ করব ও ব্যক্তিগত তথ্য গোপন রাখব।',start:'▶ Chat শুরু করুন',warn:'শুধু প্রাপ্তবয়স্কদের জন্য (১৮+)। অপরিচিত কাউকে কখনো আপনার phone number, ঠিকানা, password বা টাকার তথ্য দেবেন না।',faq:'প্রশ্ন',notStored:'🔒 Server-এ জমা থাকে না',typing:'অপরজন লিখছেন…',invitePlay:'খেলতে ডাকুন',skip:'Skip',say:'কিছু লিখুন…',friends:'বন্ধু',friendsNote:'যাদের সঙ্গে দুজনেই যোগাযোগ রাখতে চেয়েছেন। শুধু এই browser-এই থাকে — account লাগে না।',history:'ইতিহাস',historyNote:'এই browser-এ আপনার সাম্প্রতিক chat (৭ দিন)। আমাদের server-এ কখনো নয়।',clearHistory:'ইতিহাস মুছুন',settings:'Chat সেটিংস',settingsNote:'কাদের সঙ্গে দেখা হবে আর আপনার দেশ পরের chat থেকে কার্যকর হবে। এই chat-টা এমনই থাকবে।',whoMeet:'কাদের সঙ্গে দেখা হবে',showCountry:'আমার দেশ দেখান',showCountryNote:'যাদের সঙ্গে দেখা হবে তারা আপনার দেশ দেখবে, এর বেশি কিছু নয়।',passport:'Passport',saveHistory:'ইতিহাসে chat রাখুন',saveHistoryNote:'আপনার chat এই browser-এ ৭ দিন থাকে, আমাদের server-এ কখনো নয়।',device:'এই device',sounds:'শব্দ',soundsNote:'কাউকে পেলে বা কেউ লিখলে শব্দ হবে।',dark:'Dark mode',darkNote:'গাঢ় page-এ হালকা লেখা।',backChat:'💬 Chat-এ ফিরুন',footer:'HelloStranger — ভদ্র থাকুন, নিরাপদ থাকুন। শুধু প্রাপ্তবয়স্ক (১৮+)।',mute:'🎙️ Mute',unmute:'🔇 Unmute',camOff:'📷 Camera বন্ধ',camOn:'📷 Camera চালু',endCall:'Call শেষ করুন',wholeWorld:'🌍 সারা বিশ্ব / Whole world (default)',anyUpazila:'সব উপজেলা / Any upazila',anyone:'যে কেউ, যেকোনো জায়গায়',only:'শুধু',finding:'কাউকে খুঁজছি…',waiting:'অপরিচিত কারো জন্য অপেক্ষা…',looking:'অপরিচিত কাউকে খুঁজছি… এখনো কেউ online না থাকলে একটু থাকুন, অথবা share বাটন ↗ দিয়ে বন্ধুকে ডাকুন',matched:'আপনি {where}-এর সঙ্গে chat করছেন। হ্যালো বলুন!\nভদ্র থাকুন, ব্যক্তিগত তথ্য নিজের কাছে রাখুন।\nMessage শুধু পৌঁছে দেওয়া হয়, আমাদের server-এ কখনো জমা থাকে না।',left:'অপরজন চলে গেছেন',leftMsg:'অপরজন চলে গেছেন। নতুন কারো জন্য Skip চাপুন।',reported:'Report করা হয়েছে। তাঁর সঙ্গে আর মিলিয়ে দেওয়া হবে না। নতুন কারো জন্য Skip চাপুন।',blocked:'Block করা হয়েছে। তাঁর সঙ্গে আর মিলিয়ে দেওয়া হবে না। নতুন কারো জন্য Skip চাপুন।',keepSent:'🤝 যোগাযোগ রাখার অনুরোধ পাঠানো হয়েছে। তিনিও রাজি হলে বন্ধু তালিকায় থাকবে।',keepTheirs:'🤝 তিনি যোগাযোগ রাখতে চান। আপনিও রাজি হলে 🤝 চাপুন।',keepBoth:'🤝 দুজনেই যোগাযোগ রাখতে চেয়েছেন। বন্ধু তালিকায় রাখা হয়েছে (শুধু এই browser-এ)।',accept:'রাজি',decline:'রাজি নই',cancel:'বাতিল',report:'Report',blockOnly:'শুধু Block',reportQ:'এই ব্যক্তিকে report করবেন?<br>তাঁর সঙ্গে আর মিলিয়ে দেওয়া হবে না।',gameInvite:'🎮 তিনি আপনাকে <b>{game}</b> খেলতে ডেকেছেন।',gameDeclined:'তিনি খেলতে রাজি হননি।',gameEnded:'খেলা শেষ।',gameStarted:'🎮 {game} শুরু হয়েছে।',invited:'🎮 তাঁকে {game} খেলতে ডাকা হয়েছে…',waitMatch:'আগে কারো সঙ্গে মিলিয়ে দেওয়া পর্যন্ত অপেক্ষা করুন।',callReq:'{kind} call-এর অনুরোধ।<br>শুধু কথা বলতে চাইলে রাজি হোন।',audio:'📞 Audio',video:'🎥 Video',callRequested:'{kind} call-এর অনুরোধ পাঠানো হয়েছে। তিনি রাজি হওয়ার অপেক্ষা…',callDeclined:'Call-এ রাজি হননি। Chat চালিয়ে যেতে পারেন।',callEnded:'Call শেষ। আবার chat-এ।',noMedia:'Camera/microphone-এর অনুমতি দেওয়া হয়নি, তাই call শুরু করা যাচ্ছে না।',connecting:'{kind} call যোগ হচ্ছে…',connected:'{kind} call যোগ হয়েছে',connLost:'Connection হারিয়ে গেছে। আবার চেষ্টা করতে Skip চাপুন।',couldNot:'যোগ করা যায়নি। Internet দেখে Skip চাপুন।',ageAlert:'দয়া করে নিশ্চিত করুন আপনার বয়স ১৮ বা তার বেশি।',linkCopied:'Link copy হয়েছে। বন্ধুকে পাঠান!',online:'অনলাইন',onlineNow:'অনলাইন',somewhere:'🌍 কোথাও',passportCount:'যে দেশের মানুষের সঙ্গে দেখা হয়েছে: {n}',noFriends:'এখনো বন্ধু নেই। কারো সঙ্গে chat করে দুজনেই 🤝 চাপুন।',noHistory:'এখনো রাখা chat নেই।',quitGame:'খেলা ছাড়ুন',yourTurn:'আপনার পালা',theirTurn:'তাঁর পালা',youAre:'আপনি',pickOne:'একটা বাছুন',chooseOne:'একটা বেছে নিন',waitingThem:'তাঁর জন্য অপেক্ষা…',draw:'ড্র!',youWin:'আপনি জিতেছেন! 🎉',theyWin:'তিনি জিতেছেন।',matchedChoice:'🎮 মিলে গেছে! একই পছন্দ।',diffChoice:'🎮 আলাদা পছন্দ — জিজ্ঞেস করুন কেন!',aiNotice:'কোনো মানুষ পাওয়া যায়নি, তাই AI বন্ধু Maya 🤖 এসেছে — মানুষ এলে জানিয়ে দেব।',aiSub:'🤖 AI বন্ধু — মানুষ নন · Server-এ জমা থাকে না',aiTyping:'Maya 🤖 লিখছে…',humanArrived:'🎉 একজন মানুষ এসেছেন! {n} সেকেন্ডে তাঁর সঙ্গে যোগ করে দিচ্ছি…',stayWithAi:'AI-এর সঙ্গেই থাকব',aiTitle:'Maya 🤖 AI বন্ধু',modeLabel:'কীভাবে chat করতে চান?',modeText:'💬 লেখা chat',modeVoice:'🎙️ Voice chat',modeNoteText:'আগে লেখা chat। দুজনেই রাজি হলেই call হবে।',modeNoteVoice:'আগে voice: যিনিও voice বেছেছেন তাঁর সঙ্গে voice-এ যোগ হবেন। Microphone-এর অনুমতি লাগবে।',inAppTitle:'Facebook / Messenger ধরা পড়েছে',inAppText:'এই in-app browser-এর ভেতরে voice শোনা নাও যেতে পারে। Voice chat-এর জন্য দয়া করে Chrome বা Safari-তে page-টা খুলুন।',openChrome:'Chrome-এ খুলুন',findingVoice:'কাউকে খুঁজছি…',findingVoiceNote:'আরেকজন voice user আসার অপেক্ষা। Page-টা খোলা রাখুন।',voiceAiOfferText:'এখনো কেউ নেই? অপেক্ষার সময় আমাদের AI বন্ধু Maya 🤖 লেখা chat করতে পারে।',voiceAiBtn:'💬 AI বন্ধুর সঙ্গে লেখা chat',connectingVoice:'যোগ হচ্ছে…',connectedVoice:'যোগ হয়েছে',blockReport:'🚩 Block ও report',addFriend:'+ বন্ধু যোগ করুন',keepPrivate:'নাম ও নম্বর গোপন রাখুন',endBtn:'📞 শেষ করুন',nextBtn:'⏭️ পরের জন',callEndedTitle:'Call শেষ হয়েছে',endedWith:'আপনি {name}-এর সঙ্গে {time} কথা বলেছেন',rateQ:'কথাবার্তা ও voice-এর মান কেমন ছিল?',tagRespectful:'ভদ্র আচরণ',tagClear:'পরিষ্কার শব্দ',tagVibe:'দারুণ অনুভূতি',tagLag:'Lag / 3G সমস্যা',tagLoud:'খুব জোরে শব্দ',ratingThanks:'মতামতের জন্য ধন্যবাদ!',findNext:'⏭️ পরের জনকে খুঁজুন',reportPartner:'🚩 সঙ্গীকে report করুন',backHome:'Home-এ ফিরুন',micDenied:'Microphone-এর অনুমতি দেওয়া হয়নি, তাই voice chat শুরু করা যাচ্ছে না। Browser settings থেকে microphone চালু করতে পারেন, অথবা লেখা chat-এ যেতে পারেন।',switchText:'💬 লেখা chat-এ যান',prefWhole:'🌍 সারা বিশ্ব',youAreCode:'এই call-এ আপনি {name}',reviewsTitle:'⭐ মতামত',reviewsEmpty:'এখনো কোনো মতামত নেই। Call-এর পর rating দিয়ে লিখতে পারবেন।',reviewsCount:'গড় {avg} · {n}টি মতামত',devMsgBtn:'✉️ Developer-কে ব্যক্তিগত বার্তা',devMsgNote:'🔒 এই বার্তা ব্যক্তিগত। শুধু developer-ই পড়তে পারবেন — কখনো public হবে না।',devMsgName:'আপনার নাম (ঐচ্ছিক)',devMsgContact:'উত্তরের জন্য যোগাযোগ (ঐচ্ছিক)',devMsgText:'আপনার বার্তা',devMsgSend:'ব্যক্তিগতভাবে পাঠান',devMsgSent:'✅ ব্যক্তিগতভাবে পাঠানো হয়েছে। ধন্যবাদ!',devMsgFail:'পাঠানো যায়নি। আবার চেষ্টা করুন।',devMsgEmpty:'আগে বার্তাটা লিখুন।',reviewCommentLabel:'Public মতামত লিখুন (ঐচ্ছিক)',reviewCommentPh:'HelloStranger আপনার কেমন লাগল?',reviewCommentNote:'আপনার মতামত codename-সহ public হবে। Phone number বা link দেবেন না।',reviewSubmit:'মতামত জমা দিন',reviewNeedStars:'আগে star-এ tap করুন ⭐',reviewRejected:'মতামত নেওয়া হয়নি: phone number, link বা খারাপ শব্দ বাদ দিন।',reviewRate:'অনেক মতামত দেওয়া হয়েছে — একটু অপেক্ষা করুন।',reviewFail:'জমা দেওয়া যায়নি। আবার চেষ্টা করুন।'}
+en:{tabChat:'💬 Chat',tabFriends:'👥 Friends',tabHistory:'🕘 History',tabSettings:'⚙️ Settings',h1:'Two people. One hello.',lead:'Press start and you are talking to someone new, anywhere in the world. No account, no profile, and your messages are never stored on our server.',p1:'✍️ Text first, no sign-up',p2:'📞 Audio / video call only if both of you agree',p3:'🎮 Games inside the chat',p4:'⏭️ Skip whenever you like',nickname:'Your nickname (optional)',country:'Your country (if not detected)',whoChat:'Who do you want to chat with? (optional)',upazila:'Upazila (optional)',areaNote:'By default you chat with anyone in the whole world. Pick a district/upazila and we look for nearby people first; if none is found, after a short wait we match you with anyone. Your district/upazila is shown to the other person only if you pick it.',age:'I am 18 or older and I agree to be kind and keep personal details private.',start:'▶ Start chatting',warn:'Adults only (18+). Never share your phone number, address, passwords or money details with a stranger.',faq:'Questions',notStored:'🔒 Not stored on server',typing:'Stranger is typing…',invitePlay:'Invite them to play',skip:'Skip',say:'Say something…',friends:'Friends',friendsNote:'People you both chose to keep in touch with. Saved only in this browser — no account needed.',history:'History',historyNote:'Your recent chats in this browser (7 days). Never on our server.',clearHistory:'Clear history',settings:'Chat settings',settingsNote:'Who you meet and your country count from your next chat. This one stays as it is.',whoMeet:'Who you meet',showCountry:'Show my country',showCountryNote:'People you meet see your country, never more.',passport:'Passport',saveHistory:'Save chats in History',saveHistoryNote:'Your chats stay in this browser for 7 days, never on our servers.',device:'This device',sounds:'Sounds',soundsNote:'A chime when someone is found or writes.',dark:'Dark mode',darkNote:'Light text on a dark page.',backChat:'💬 Back to the chat',footer:'HelloStranger — be kind, stay safe. Adults only (18+).',mute:'🎙️ Mute',unmute:'🔇 Unmute',camOff:'📷 Camera off',camOn:'📷 Camera on',endCall:'End call',wholeWorld:'🌍 Whole world / সারা বিশ্ব (default)',anyUpazila:'Any upazila / সব উপজেলা',anyone:'Anyone, anywhere',only:'only',finding:'Finding someone…',waiting:'Waiting for a stranger…',looking:'Looking for a stranger… If nobody is online yet, stay a moment or invite a friend with the share button ↗',matched:'You are chatting with {where}. Say hi!\nBe kind, and keep personal details to yourself.\nMessages are relayed only and never saved on our server.',left:'Stranger left',leftMsg:'The stranger left. Press Skip to meet someone new.',reported:'Reported. You will not be matched with them again. Press Skip for someone new.',blocked:'Blocked. You will not be matched with them again. Press Skip for someone new.',keepSent:'🤝 Keep-in-touch sent. If they agree too, they will be saved in Friends.',keepTheirs:'🤝 They want to keep in touch. Tap 🤝 if you agree too.',keepBoth:'🤝 You both chose Keep in touch. Saved in Friends (this browser only).',accept:'Accept',decline:'Decline',cancel:'Cancel',report:'Report',blockOnly:'Block only',reportQ:'Report this person?<br>You will not be matched with them again.',gameInvite:'🎮 They invited you to play <b>{game}</b>.',gameDeclined:'They declined the game.',gameEnded:'Game ended.',gameStarted:'🎮 {game} started.',invited:'🎮 Invited them to play {game}…',waitMatch:'Wait until you are matched with someone.',callReq:'{kind} call request.<br>Only accept if you want to talk.',audio:'📞 Audio',video:'🎥 Video',callRequested:'{kind} call requested. Waiting for them to accept…',callDeclined:'Call declined. You can keep chatting.',callEnded:'Call ended. Back to chat.',noMedia:'Camera/microphone permission was not given, so the call cannot start.',connecting:'{kind} call connecting…',connected:'{kind} call connected',connLost:'Connection lost. Press Skip to try again.',couldNot:'Could not connect. Check your internet and press Skip.',ageAlert:'Please confirm you are 18 or older.',linkCopied:'Link copied. Send it to a friend!',online:'online',onlineNow:'Online',somewhere:'🌍 Somewhere',passportCount:'Countries you have met: {n}',noFriends:'No friends yet. Chat with someone and both tap 🤝.',noHistory:'No saved chats yet.',quitGame:'Quit game',yourTurn:'Your turn',theirTurn:'Their turn',youAre:'You are',pickOne:'Pick one',chooseOne:'Choose one',waitingThem:'Waiting for them…',draw:'draw!',youWin:'You win! 🎉',theyWin:'They win.',matchedChoice:'🎮 You matched! Same choice.',diffChoice:'🎮 Different choices — ask them why!',aiNotice:'No human found yet, so your AI friend Maya 🤖 has come to chat. When a human arrives, we will tell you.',aiSub:'🤖 AI friend — not a human · Not stored on server',aiTyping:'Maya 🤖 is typing…',humanArrived:'🎉 A human has arrived! Connecting you in {n}s…',stayWithAi:'Stay with AI',aiTitle:'Maya 🤖 AI Friend',modeLabel:'How do you want to chat?',modeText:'💬 Text chat',modeVoice:'🎙️ Voice chat',modeNoteText:'Text first. Call only if both of you agree.',modeNoteVoice:'Voice first: you connect by voice with someone who also chose voice. Microphone permission is needed.',inAppTitle:'Facebook / Messenger detected',inAppText:'Voice audio may fail inside this in-app browser. Please open this page in Chrome or Safari for voice chat.',openChrome:'Open in Chrome',findingVoice:'Finding someone…',findingVoiceNote:'Waiting for another voice user to join. Keep this page open.',voiceAiOfferText:'No one yet? Our AI friend Maya 🤖 can text-chat with you while you wait.',voiceAiBtn:'💬 Text chat with AI friend',connectingVoice:'Connecting…',connectedVoice:'Connected',blockReport:'🚩 Block and report',addFriend:'+ Add friend',keepPrivate:'Keep your name and number private',endBtn:'📞 End',nextBtn:'⏭️ Next',callEndedTitle:'Call ended',endedWith:'You spoke with {name} for {time}',rateQ:'How was the conversation & voice quality?',tagRespectful:'Respectful',tagClear:'Clear Audio',tagVibe:'Great Vibe',tagLag:'Lag / 3G Issue',tagLoud:'Too Loud',ratingThanks:'Thanks for your feedback!',findNext:'⏭️ Find Next',reportPartner:'🚩 Report Partner',backHome:'Back to home',micDenied:'Microphone permission was not given, so voice chat cannot start. You can allow the microphone in your browser settings, or switch to text chat.',switchText:'💬 Switch to text chat',prefWhole:'🌍 Whole world',youAreCode:'You are {name} in this call',reviewsTitle:'⭐ Reviews',reviewsEmpty:'No reviews yet. After a call you can rate and write one.',reviewsCount:'{avg} average · {n} reviews',devMsgBtn:'✉️ Message the developer privately',devMsgNote:'🔒 This message is private. Only the developer can read it — it is never shown publicly.',devMsgName:'Your name (optional)',devMsgContact:'Contact for reply (optional)',devMsgText:'Your message',devMsgSend:'Send privately',devMsgSent:'✅ Sent privately. Thank you!',devMsgFail:'Could not send. Please try again.',devMsgEmpty:'Please write a message first.',reviewCommentLabel:'Write a public comment (optional)',reviewCommentPh:'How was HelloStranger for you?',reviewCommentNote:'Your comment will be public with your codename. No phone numbers or links, please.',reviewSubmit:'Submit review',reviewNeedStars:'Please tap the stars first ⭐',reviewRejected:'Comment not accepted: please remove phone numbers, links or abusive words.',reviewRate:'Too many reviews — please wait a little.',reviewFail:'Could not submit. Please try again.',rulesTitle:'🤝 Our simple rules',rule18:'Adults only. If you are younger, please do not use HelloStranger.',ruleRespectTag:'RESPECT',ruleRespect:'Be kind. No harassment, threats, bullying or hate.',ruleCleanTag:'CLEAN',ruleClean:'No sexual content. Do not send it or ask for it.',rulePrivateTag:'PRIVATE',rulePrivate:'Keep phone numbers, links, social accounts and your address to yourself.',ruleNoAdsTag:'NO ADS',ruleNoAds:'No promoting, selling, scams or anything illegal.',ruleReportTag:'REPORT',ruleReport:'Report rule-breakers. Reporting blocks that person and stops you being matched with them again.',rulesNote:'Chats are relayed only and are not stored on our server — not even reported chats are saved.',scopeLabel:'Who do you want to meet?',scopeWorld:'🌍 Worldwide',scopeBd:'🇧🇩 Only Bangladesh',scopeNote:'Worldwide is the default. Choosing a district below switches to Only Bangladesh.',interestsLabel:'Match by interests (optional)',interestsNote:'We look for someone who shares an interest first, then widen after a short wait.',interestPh:'Add your own interest…',addInterest:'Add',intMusic:'Music',intSports:'Sports',intMovies:'Movies',intBooks:'Books',intTravel:'Travel',intTech:'Technology',intStudy:'Study',intFood:'Food',sharedInterest:'✨ You both like: {list}',safetyAsk:'🛡️ This stranger asked for personal details. This is an anonymous chat — you do not have to share your name, number, address or social accounts unless you truly want to.',safetyShare:'🛡️ Wait — this looks like a phone number or a link. Sharing it with a stranger can be risky. Send it anyway?',sendAnyway:'Send anyway',editMsg:'Edit message',seen:'Seen',prefBd:'🇧🇩 Only Bangladesh'},
+bn:{tabChat:'💬 চ্যাট',tabFriends:'👥 বন্ধু',tabHistory:'🕘 ইতিহাস',tabSettings:'⚙️ সেটিংস',h1:'দুজন মানুষ। একটা হ্যালো।',lead:'Start চাপলেই পৃথিবীর যেকোনো জায়গার নতুন কারো সঙ্গে কথা বলতে পারবেন। কোনো account নেই, profile নেই, আর আপনার message আমাদের server-এ কখনো জমা থাকে না।',p1:'✍️ আগে লেখা chat, sign-up লাগবে না',p2:'📞 Audio / video call শুধু দুজনেই রাজি হলে',p3:'🎮 Chat-এর ভেতরেই games',p4:'⏭️ যখন খুশি Skip করুন',nickname:'আপনার nickname (ঐচ্ছিক)',country:'আপনার দেশ (ধরা না পড়লে)',whoChat:'কাদের সঙ্গে chat করতে চান? (ঐচ্ছিক)',upazila:'উপজেলা (ঐচ্ছিক)',areaNote:'Default-এ সারা বিশ্বের যে কারো সঙ্গে chat হবে। জেলা/উপজেলা বাছলে আগে কাছের মানুষ খুঁজবে, না পেলে কিছুক্ষণ পর সবার সঙ্গে মিলিয়ে দেবে। জেলা/উপজেলা বাছলেই শুধু সেটা অপরজন দেখতে পাবে।',age:'আমার বয়স ১৮ বা তার বেশি এবং আমি ভদ্র আচরণ করব ও ব্যক্তিগত তথ্য গোপন রাখব।',start:'▶ Chat শুরু করুন',warn:'শুধু প্রাপ্তবয়স্কদের জন্য (১৮+)। অপরিচিত কাউকে কখনো আপনার phone number, ঠিকানা, password বা টাকার তথ্য দেবেন না।',faq:'প্রশ্ন',notStored:'🔒 Server-এ জমা থাকে না',typing:'অপরজন লিখছেন…',invitePlay:'খেলতে ডাকুন',skip:'Skip',say:'কিছু লিখুন…',friends:'বন্ধু',friendsNote:'যাদের সঙ্গে দুজনেই যোগাযোগ রাখতে চেয়েছেন। শুধু এই browser-এই থাকে — account লাগে না।',history:'ইতিহাস',historyNote:'এই browser-এ আপনার সাম্প্রতিক chat (৭ দিন)। আমাদের server-এ কখনো নয়।',clearHistory:'ইতিহাস মুছুন',settings:'Chat সেটিংস',settingsNote:'কাদের সঙ্গে দেখা হবে আর আপনার দেশ পরের chat থেকে কার্যকর হবে। এই chat-টা এমনই থাকবে।',whoMeet:'কাদের সঙ্গে দেখা হবে',showCountry:'আমার দেশ দেখান',showCountryNote:'যাদের সঙ্গে দেখা হবে তারা আপনার দেশ দেখবে, এর বেশি কিছু নয়।',passport:'Passport',saveHistory:'ইতিহাসে chat রাখুন',saveHistoryNote:'আপনার chat এই browser-এ ৭ দিন থাকে, আমাদের server-এ কখনো নয়।',device:'এই device',sounds:'শব্দ',soundsNote:'কাউকে পেলে বা কেউ লিখলে শব্দ হবে।',dark:'Dark mode',darkNote:'গাঢ় page-এ হালকা লেখা।',backChat:'💬 Chat-এ ফিরুন',footer:'HelloStranger — ভদ্র থাকুন, নিরাপদ থাকুন। শুধু প্রাপ্তবয়স্ক (১৮+)।',mute:'🎙️ Mute',unmute:'🔇 Unmute',camOff:'📷 Camera বন্ধ',camOn:'📷 Camera চালু',endCall:'Call শেষ করুন',wholeWorld:'🌍 সারা বিশ্ব / Whole world (default)',anyUpazila:'সব উপজেলা / Any upazila',anyone:'যে কেউ, যেকোনো জায়গায়',only:'শুধু',finding:'কাউকে খুঁজছি…',waiting:'অপরিচিত কারো জন্য অপেক্ষা…',looking:'অপরিচিত কাউকে খুঁজছি… এখনো কেউ online না থাকলে একটু থাকুন, অথবা share বাটন ↗ দিয়ে বন্ধুকে ডাকুন',matched:'আপনি {where}-এর সঙ্গে chat করছেন। হ্যালো বলুন!\nভদ্র থাকুন, ব্যক্তিগত তথ্য নিজের কাছে রাখুন।\nMessage শুধু পৌঁছে দেওয়া হয়, আমাদের server-এ কখনো জমা থাকে না।',left:'অপরজন চলে গেছেন',leftMsg:'অপরজন চলে গেছেন। নতুন কারো জন্য Skip চাপুন।',reported:'Report করা হয়েছে। তাঁর সঙ্গে আর মিলিয়ে দেওয়া হবে না। নতুন কারো জন্য Skip চাপুন।',blocked:'Block করা হয়েছে। তাঁর সঙ্গে আর মিলিয়ে দেওয়া হবে না। নতুন কারো জন্য Skip চাপুন।',keepSent:'🤝 যোগাযোগ রাখার অনুরোধ পাঠানো হয়েছে। তিনিও রাজি হলে বন্ধু তালিকায় থাকবে।',keepTheirs:'🤝 তিনি যোগাযোগ রাখতে চান। আপনিও রাজি হলে 🤝 চাপুন।',keepBoth:'🤝 দুজনেই যোগাযোগ রাখতে চেয়েছেন। বন্ধু তালিকায় রাখা হয়েছে (শুধু এই browser-এ)।',accept:'রাজি',decline:'রাজি নই',cancel:'বাতিল',report:'Report',blockOnly:'শুধু Block',reportQ:'এই ব্যক্তিকে report করবেন?<br>তাঁর সঙ্গে আর মিলিয়ে দেওয়া হবে না।',gameInvite:'🎮 তিনি আপনাকে <b>{game}</b> খেলতে ডেকেছেন।',gameDeclined:'তিনি খেলতে রাজি হননি।',gameEnded:'খেলা শেষ।',gameStarted:'🎮 {game} শুরু হয়েছে।',invited:'🎮 তাঁকে {game} খেলতে ডাকা হয়েছে…',waitMatch:'আগে কারো সঙ্গে মিলিয়ে দেওয়া পর্যন্ত অপেক্ষা করুন।',callReq:'{kind} call-এর অনুরোধ।<br>শুধু কথা বলতে চাইলে রাজি হোন।',audio:'📞 Audio',video:'🎥 Video',callRequested:'{kind} call-এর অনুরোধ পাঠানো হয়েছে। তিনি রাজি হওয়ার অপেক্ষা…',callDeclined:'Call-এ রাজি হননি। Chat চালিয়ে যেতে পারেন।',callEnded:'Call শেষ। আবার chat-এ।',noMedia:'Camera/microphone-এর অনুমতি দেওয়া হয়নি, তাই call শুরু করা যাচ্ছে না।',connecting:'{kind} call যোগ হচ্ছে…',connected:'{kind} call যোগ হয়েছে',connLost:'Connection হারিয়ে গেছে। আবার চেষ্টা করতে Skip চাপুন।',couldNot:'যোগ করা যায়নি। Internet দেখে Skip চাপুন।',ageAlert:'দয়া করে নিশ্চিত করুন আপনার বয়স ১৮ বা তার বেশি।',linkCopied:'Link copy হয়েছে। বন্ধুকে পাঠান!',online:'অনলাইন',onlineNow:'অনলাইন',somewhere:'🌍 কোথাও',passportCount:'যে দেশের মানুষের সঙ্গে দেখা হয়েছে: {n}',noFriends:'এখনো বন্ধু নেই। কারো সঙ্গে chat করে দুজনেই 🤝 চাপুন।',noHistory:'এখনো রাখা chat নেই।',quitGame:'খেলা ছাড়ুন',yourTurn:'আপনার পালা',theirTurn:'তাঁর পালা',youAre:'আপনি',pickOne:'একটা বাছুন',chooseOne:'একটা বেছে নিন',waitingThem:'তাঁর জন্য অপেক্ষা…',draw:'ড্র!',youWin:'আপনি জিতেছেন! 🎉',theyWin:'তিনি জিতেছেন।',matchedChoice:'🎮 মিলে গেছে! একই পছন্দ।',diffChoice:'🎮 আলাদা পছন্দ — জিজ্ঞেস করুন কেন!',aiNotice:'কোনো মানুষ পাওয়া যায়নি, তাই AI বন্ধু Maya 🤖 এসেছে — মানুষ এলে জানিয়ে দেব।',aiSub:'🤖 AI বন্ধু — মানুষ নন · Server-এ জমা থাকে না',aiTyping:'Maya 🤖 লিখছে…',humanArrived:'🎉 একজন মানুষ এসেছেন! {n} সেকেন্ডে তাঁর সঙ্গে যোগ করে দিচ্ছি…',stayWithAi:'AI-এর সঙ্গেই থাকব',aiTitle:'Maya 🤖 AI বন্ধু',modeLabel:'কীভাবে chat করতে চান?',modeText:'💬 লেখা chat',modeVoice:'🎙️ Voice chat',modeNoteText:'আগে লেখা chat। দুজনেই রাজি হলেই call হবে।',modeNoteVoice:'আগে voice: যিনিও voice বেছেছেন তাঁর সঙ্গে voice-এ যোগ হবেন। Microphone-এর অনুমতি লাগবে।',inAppTitle:'Facebook / Messenger ধরা পড়েছে',inAppText:'এই in-app browser-এর ভেতরে voice শোনা নাও যেতে পারে। Voice chat-এর জন্য দয়া করে Chrome বা Safari-তে page-টা খুলুন।',openChrome:'Chrome-এ খুলুন',findingVoice:'কাউকে খুঁজছি…',findingVoiceNote:'আরেকজন voice user আসার অপেক্ষা। Page-টা খোলা রাখুন।',voiceAiOfferText:'এখনো কেউ নেই? অপেক্ষার সময় আমাদের AI বন্ধু Maya 🤖 লেখা chat করতে পারে।',voiceAiBtn:'💬 AI বন্ধুর সঙ্গে লেখা chat',connectingVoice:'যোগ হচ্ছে…',connectedVoice:'যোগ হয়েছে',blockReport:'🚩 Block ও report',addFriend:'+ বন্ধু যোগ করুন',keepPrivate:'নাম ও নম্বর গোপন রাখুন',endBtn:'📞 শেষ করুন',nextBtn:'⏭️ পরের জন',callEndedTitle:'Call শেষ হয়েছে',endedWith:'আপনি {name}-এর সঙ্গে {time} কথা বলেছেন',rateQ:'কথাবার্তা ও voice-এর মান কেমন ছিল?',tagRespectful:'ভদ্র আচরণ',tagClear:'পরিষ্কার শব্দ',tagVibe:'দারুণ অনুভূতি',tagLag:'Lag / 3G সমস্যা',tagLoud:'খুব জোরে শব্দ',ratingThanks:'মতামতের জন্য ধন্যবাদ!',findNext:'⏭️ পরের জনকে খুঁজুন',reportPartner:'🚩 সঙ্গীকে report করুন',backHome:'Home-এ ফিরুন',micDenied:'Microphone-এর অনুমতি দেওয়া হয়নি, তাই voice chat শুরু করা যাচ্ছে না। Browser settings থেকে microphone চালু করতে পারেন, অথবা লেখা chat-এ যেতে পারেন।',switchText:'💬 লেখা chat-এ যান',prefWhole:'🌍 সারা বিশ্ব',youAreCode:'এই call-এ আপনি {name}',reviewsTitle:'⭐ মতামত',reviewsEmpty:'এখনো কোনো মতামত নেই। Call-এর পর rating দিয়ে লিখতে পারবেন।',reviewsCount:'গড় {avg} · {n}টি মতামত',devMsgBtn:'✉️ Developer-কে ব্যক্তিগত বার্তা',devMsgNote:'🔒 এই বার্তা ব্যক্তিগত। শুধু developer-ই পড়তে পারবেন — কখনো public হবে না।',devMsgName:'আপনার নাম (ঐচ্ছিক)',devMsgContact:'উত্তরের জন্য যোগাযোগ (ঐচ্ছিক)',devMsgText:'আপনার বার্তা',devMsgSend:'ব্যক্তিগতভাবে পাঠান',devMsgSent:'✅ ব্যক্তিগতভাবে পাঠানো হয়েছে। ধন্যবাদ!',devMsgFail:'পাঠানো যায়নি। আবার চেষ্টা করুন।',devMsgEmpty:'আগে বার্তাটা লিখুন।',reviewCommentLabel:'Public মতামত লিখুন (ঐচ্ছিক)',reviewCommentPh:'HelloStranger আপনার কেমন লাগল?',reviewCommentNote:'আপনার মতামত codename-সহ public হবে। Phone number বা link দেবেন না।',reviewSubmit:'মতামত জমা দিন',reviewNeedStars:'আগে star-এ tap করুন ⭐',reviewRejected:'মতামত নেওয়া হয়নি: phone number, link বা খারাপ শব্দ বাদ দিন।',reviewRate:'অনেক মতামত দেওয়া হয়েছে — একটু অপেক্ষা করুন।',reviewFail:'জমা দেওয়া যায়নি। আবার চেষ্টা করুন।',rulesTitle:'🤝 আমাদের সহজ নিয়ম',rule18:'শুধু প্রাপ্তবয়স্কদের জন্য। বয়স কম হলে দয়া করে HelloStranger ব্যবহার করবেন না।',ruleRespectTag:'সম্মান',ruleRespect:'ভদ্র থাকুন। হয়রানি, হুমকি, বুলিং বা ঘৃণা নয়।',ruleCleanTag:'পরিষ্কার',ruleClean:'যৌন বিষয় নয়। পাঠাবেন না, চাইবেনও না।',rulePrivateTag:'গোপন',rulePrivate:'Phone number, link, social account আর ঠিকানা নিজের কাছে রাখুন।',ruleNoAdsTag:'বিজ্ঞাপন নয়',ruleNoAds:'প্রচার, বিক্রি, প্রতারণা বা বেআইনি কিছু নয়।',ruleReportTag:'REPORT',ruleReport:'নিয়ম ভাঙলে report করুন। Report করলে সেই ব্যক্তি block হবে এবং তাঁর সঙ্গে আর মিলিয়ে দেওয়া হবে না।',rulesNote:'Chat শুধু পৌঁছে দেওয়া হয়, আমাদের server-এ জমা থাকে না — report করা chat-ও রাখা হয় না।',scopeLabel:'কাদের সঙ্গে দেখা করতে চান?',scopeWorld:'🌍 সারা বিশ্ব',scopeBd:'🇧🇩 শুধু বাংলাদেশ',scopeNote:'Default সারা বিশ্ব। নিচে জেলা বাছলে শুধু বাংলাদেশ হয়ে যাবে।',interestsLabel:'আগ্রহ অনুযায়ী match (ঐচ্ছিক)',interestsNote:'আগে একই আগ্রহের কাউকে খুঁজবে, না পেলে কিছুক্ষণ পর সবার সঙ্গে মিলিয়ে দেবে।',interestPh:'নিজের আগ্রহ লিখুন…',addInterest:'যোগ করুন',intMusic:'গান',intSports:'খেলা',intMovies:'সিনেমা',intBooks:'বই',intTravel:'ভ্রমণ',intTech:'প্রযুক্তি',intStudy:'পড়াশোনা',intFood:'খাবার',sharedInterest:'✨ দুজনেরই পছন্দ: {list}',safetyAsk:'🛡️ অপরজন ব্যক্তিগত তথ্য চেয়েছেন। এটা বেনামি chat — আপনি সত্যিই না চাইলে নাম, নম্বর, ঠিকানা বা social account দেওয়ার দরকার নেই।',safetyShare:'🛡️ এক মিনিট — এটা phone number বা link মনে হচ্ছে। অপরিচিত কাউকে দেওয়া ঝুঁকির হতে পারে। তবু পাঠাবেন?',sendAnyway:'তবু পাঠান',editMsg:'Message বদলান',seen:'দেখা হয়েছে',prefBd:'🇧🇩 শুধু বাংলাদেশ'}
 };
 let lang = settings.lang || ((navigator.language || '').toLowerCase().startsWith('bn') ? 'bn' : 'en');
 function t(key, vars) {
@@ -45,7 +45,7 @@ function applyLang() {
   const sel = $('langSelect'); if (sel) sel.value = lang;
   renderOnline();
   if (typeof peer !== 'undefined' && peer && peer.isAI) $('peerSub').textContent = t('aiSub');
-  fillCountries(); renderSettings(); renderMode(); if (typeof renderReviews === 'function') renderReviews();
+  fillCountries(); renderSettings(); renderMode(); renderScope(); renderInterests(); if (typeof renderReviews === 'function') renderReviews();
 }
 
 let blocked = store.get('blocked', []);
@@ -67,7 +67,66 @@ function renderMode() {
   $('inAppBanner').hidden = !(voice && isInAppBrowser());
 }
 function prefLabel() {
-  return settings.district ? '📍 ' + (settings.upazila ? settings.upazila + ', ' : '') + settings.district : t('prefWhole');
+  if (settings.district) return '📍 ' + (settings.upazila ? settings.upazila + ', ' : '') + settings.district;
+  return settings.scope === 'bd' ? t('prefBd') : t('prefWhole');
+}
+function renderScope() {
+  const bd = settings.scope === 'bd' || !!settings.district;
+  $('scopeWorldBtn').classList.toggle('active', !bd);
+  $('scopeBdBtn').classList.toggle('active', bd);
+}
+const PRESET_INTERESTS = [['music','🎵','intMusic'],['sports','⚽','intSports'],['movies','🎬','intMovies'],['books','📚','intBooks'],['travel','✈️','intTravel'],['tech','💻','intTech'],['study','🎓','intStudy'],['food','🍲','intFood']];
+function interestLabel(tag) {
+  const preset = PRESET_INTERESTS.find(x => x[0] === tag);
+  return preset ? preset[1] + ' ' + t(preset[2]) : '✨ ' + tag;
+}
+function renderInterests() {
+  const box = $('interestChips'); if (!box) return;
+  if (!Array.isArray(settings.interests)) settings.interests = [];
+  box.innerHTML = '';
+  const tags = [...PRESET_INTERESTS.map(x => x[0]),
+    ...settings.interests.filter(tag => !PRESET_INTERESTS.some(x => x[0] === tag))];
+  tags.forEach(tag => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'interestChip' + (settings.interests.includes(tag) ? ' active' : '');
+    b.textContent = interestLabel(tag);
+    b.onclick = () => {
+      if (settings.interests.includes(tag)) settings.interests = settings.interests.filter(x => x !== tag);
+      else if (settings.interests.length < 8) settings.interests.push(tag);
+      saveSettings(); renderInterests();
+    };
+    box.appendChild(b);
+  });
+}
+/* Safety: detect personal-detail requests (BN/EN) and risky sharing. */
+const ASK_PATTERNS = [
+  /what('?s| is) (ur|your) name/i, /your (phone|mobile|whatsapp|facebook|insta|address)/i,
+  /(phone|mobile|whatsapp) number/i, /where do you live/i, /send (me )?(your )?(number|pic|photo)/i,
+  /তোমার নাম|আপনার নাম|নাম (কি|কী)|নম্বর (দাও|দিন|টা)|ফোন নম্বর|মোবাইল নম্বর|ঠিকানা|কোথায় থাকো|কোথায় থাকেন|ফেসবুক আইডি|হোয়াটসঅ্যাপ|ছবি (দাও|পাঠাও)/
+];
+const asksPersonal = text => ASK_PATTERNS.some(re => re.test(String(text || '')));
+function looksLikePhoneOrLink(text) {
+  const s = String(text || '');
+  if (/(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|io|xyz|top|click|link)\b)/i.test(s)) return true;
+  const digits = s.replace(/[^\d\u09E6-\u09EF]/g, '');
+  return digits.length >= 7;
+}
+let safetyWarnedFor = null;
+function maybeSafetyWarn(text, voice) {
+  if (!peer || peer.isAI || safetyWarnedFor === peer.peerId) return;
+  if (!asksPersonal(text)) return;
+  safetyWarnedFor = peer.peerId;
+  if (voice) { const d = document.createElement('div'); d.className = 'sys warn'; d.textContent = t('safetyAsk');
+    $('voiceMessages').appendChild(d); $('voiceMessages').scrollTop = $('voiceMessages').scrollHeight; }
+  else { const d = document.createElement('div'); d.className = 'sys warn'; d.textContent = t('safetyAsk');
+    $('messages').appendChild(d); scrollDown(); }
+}
+let msgSeq = 0;
+const nextMsgId = () => 'm' + Date.now().toString(36) + '-' + (++msgSeq);
+function markSeen(id) {
+  if (!id) return;
+  document.querySelectorAll('[data-msg-id="' + CSS.escape(id) + '"] .seenMark')
+    .forEach(el => { el.textContent = ' ✓✓ ' + t('seen'); });
 }
 function showVoiceState(state) {
   $('voiceFinding').hidden = state !== 'finding';
@@ -80,8 +139,10 @@ function startFindTimer() {
   findTimerInt = setInterval(() => { $('findTimer').textContent = fmtTime(Date.now() - findStartAt); }, 500);
 }
 function stopFindTimer() { clearInterval(findTimerInt); }
-function voiceBubble(text, mine) {
+function voiceBubble(text, mine, id) {
   const d = document.createElement('div'); d.className = 'bubble ' + (mine ? 'me' : 'them'); d.textContent = text;
+  if (id) d.dataset.msgId = id;
+  if (mine && id) { const sm = document.createElement('span'); sm.className = 'seenMark'; d.appendChild(sm); }
   $('voiceMessages').appendChild(d); $('voiceMessages').scrollTop = $('voiceMessages').scrollHeight;
   chatLog.push({ from: mine ? 'me' : 'them', text, at: Date.now() });
 }
@@ -108,6 +169,20 @@ async function submitReview() {
     if (!r.ok) { status.hidden = false; status.textContent = t('reviewRejected'); return false; }
     ratingSent = true; status.hidden = true; $('ratingThanks').hidden = false;
     loadReviews();
+/* anonymous visit count for the developer's private admin page:
+   random browser id only (server keeps just its hash), once per tab session */
+try {
+  if (!sessionStorage.getItem('hs_visit_sent')) {
+    sessionStorage.setItem('hs_visit_sent', '1');
+    let visitorId = store.get('visitor', '');
+    if (!visitorId) {
+      visitorId = (crypto.randomUUID ? crypto.randomUUID() : 'v' + Date.now() + Math.random().toString(36).slice(2));
+      store.set('visitor', visitorId);
+    }
+    fetch('/api/visit', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ visitorId, referrer: document.referrer || '', country: settings.country || '' }) }).catch(() => {});
+  }
+} catch {}
     return true;
   } catch { status.hidden = false; status.textContent = t('reviewFail'); return false; }
 }
@@ -130,7 +205,8 @@ async function startVoiceCall(msg) {
   $('voiceName').textContent = msg.codename || msg.nickname || 'Stranger';
   $('voiceArea').textContent = (msg.district ? '📍 ' + (msg.upazila ? msg.upazila + ', ' : '') + msg.district + ' · ' : '') +
     (msg.country ? flag(msg.country) + ' ' + countryName(msg.country) : '') +
-    (msg.selfCodename ? ' · ' + t('youAreCode', { name: (msg.selfAvatar || '') + ' ' + msg.selfCodename }) : '');
+    (msg.selfCodename ? ' · ' + t('youAreCode', { name: (msg.selfAvatar || '') + ' ' + msg.selfCodename }) : '') +
+    (msg.sharedInterests && msg.sharedInterests.length ? ' · ' + t('sharedInterest', { list: msg.sharedInterests.map(interestLabel).join(', ') }) : '');
   $('voiceStatus').textContent = t('connectingVoice');
   $('voiceMessages').innerHTML = ''; $('voiceTextBox').hidden = true;
   $('voiceKeepBtn').classList.remove('active'); $('voiceMuteBtn').textContent = '🎙️';
@@ -185,8 +261,10 @@ function fillUpazilas() {
 function applyTheme() { document.body.classList.toggle('light', !settings.darkMode); }
 
 function sysMsg(text) { const d = document.createElement('div'); d.className = 'sys'; d.textContent = text; $('messages').appendChild(d); scrollDown(); }
-function bubble(text, mine) {
+function bubble(text, mine, id) {
   const d = document.createElement('div'); d.className = 'bubble ' + (mine ? 'me' : 'them'); d.textContent = text;
+  if (id) d.dataset.msgId = id;
+  if (mine && id) { const sm = document.createElement('span'); sm.className = 'seenMark'; d.appendChild(sm); }
   $('messages').appendChild(d); scrollDown();
   chatLog.push({ from: mine ? 'me' : 'them', text, at: Date.now() });
 }
@@ -234,7 +312,7 @@ async function findStranger(modeOverride) {
     $('peerTitle').textContent = t('finding'); $('peerSub').textContent = t('notStored'); setChatEnabled(false);
     sysMsg(t('looking'));
   }
-  sendWs({ type: 'find', nickname: settings.nickname, country: settings.country, showCountry: settings.showCountry, meet: settings.meet, blocked, district: settings.district || '', upazila: settings.upazila || '', lang, mode: currentMode });
+  sendWs({ type: 'find', nickname: settings.nickname, country: settings.country, showCountry: settings.showCountry, meet: settings.meet, blocked, district: settings.district || '', upazila: settings.upazila || '', scope: settings.district ? 'bd' : (settings.scope || 'world'), interests: settings.interests || [], lang, mode: currentMode });
 }
 
 function saveChatToHistory() {
@@ -281,7 +359,9 @@ function onServer(msg) {
       const where = msg.country ? `${flag(msg.country)} ${countryName(msg.country)}` : t('somewhere');
       const area = msg.district ? ` · 📍 ${msg.upazila ? msg.upazila + ', ' : ''}${msg.district}` : '';
       $('peerTitle').textContent = `${where}${area} · ${msg.nickname || 'Stranger'}`;
-      $('peerSub').textContent = t('notStored');
+      $('peerSub').textContent = (msg.sharedInterests && msg.sharedInterests.length)
+        ? t('sharedInterest', { list: msg.sharedInterests.map(interestLabel).join(', ') }) + ' · ' + t('notStored')
+        : t('notStored');
       $('messages').innerHTML = '';
       sysMsg(t('matched', { where }));
       setChatEnabled(true); beep();
@@ -289,7 +369,15 @@ function onServer(msg) {
       $('msgInput').focus();
       break;
     }
-    case 'chat': if (currentMode === 'voice' && peer && peer.mode === 'voice') { $('voiceTextBox').hidden = false; voiceBubble(msg.text, false); } else bubble(msg.text, false); beep(); break;
+    case 'chat': {
+      const inVoice = currentMode === 'voice' && peer && peer.mode === 'voice';
+      if (inVoice) { $('voiceTextBox').hidden = false; voiceBubble(msg.text, false, msg.id); }
+      else bubble(msg.text, false, msg.id);
+      if (peer && !peer.isAI && msg.id) sendWs({ type: 'seen', id: msg.id });
+      maybeSafetyWarn(msg.text, inVoice);
+      beep(); break;
+    }
+    case 'seen': markSeen(msg.id); break;
     case 'typing': $('typing').textContent = peer && peer.isAI ? t('aiTyping') : t('typing'); $('typing').hidden = !msg.typing; break;
     case 'partner_left': {
       saveChatToHistory(); endCallLocal(false); hideAiBanner();
@@ -477,15 +565,29 @@ $('startBtn').onclick = async () => {
   settings.nickname = $('nickname').value.trim();
   settings.country = $('countrySelect').value;
   settings.district = $('districtSelect').value;
+  if (settings.district) settings.scope = 'bd';
   settings.upazila = settings.district ? $('upazilaSelect').value : '';
   saveSettings();
   try { await findStranger(); } catch { sysMsg(t('couldNot')); }
 };
+function sendChatText(text, voice) {
+  const id = nextMsgId();
+  if (voice) voiceBubble(text, true, id); else bubble(text, true, id);
+  sendWs({ type: 'chat', text, id });
+}
+function guardedSend(text, voice, done) {
+  if (peer && !peer.isAI && looksLikePhoneOrLink(text)) {
+    showModal(t('safetyShare'), [
+      [t('sendAnyway'), () => { sendChatText(text, voice); done && done(); }],
+      [t('editMsg'), null]]);
+    return;
+  }
+  sendChatText(text, voice); done && done();
+}
 $('composer').onsubmit = e => {
   e.preventDefault();
   const text = $('msgInput').value.trim(); if (!text || !peer) return;
-  bubble(text, true); sendWs({ type: 'chat', text }); $('msgInput').value = '';
-  sendWs({ type: 'typing', typing: false });
+  guardedSend(text, false, () => { $('msgInput').value = ''; sendWs({ type: 'typing', typing: false }); });
 };
 let typingTimer;
 $('msgInput').addEventListener('input', () => { sendWs({ type: 'typing', typing: true }); clearTimeout(typingTimer); typingTimer = setTimeout(() => sendWs({ type: 'typing', typing: false }), 1200); });
@@ -517,7 +619,19 @@ $('shareBtn').onclick = async () => {
 };
 $('clearHistory').onclick = () => { history = []; store.set('history', history); renderHistory(); };
 $('backToChat').onclick = () => show(peer ? 'chat' : 'home');
-$('districtSelect').onchange = e => { settings.district = e.target.value; settings.upazila = ''; saveSettings(); fillUpazilas(); };
+$('districtSelect').onchange = e => { settings.district = e.target.value; settings.upazila = '';
+  if (settings.district) settings.scope = 'bd';
+  saveSettings(); fillUpazilas(); renderScope(); };
+$('scopeWorldBtn').onclick = () => { settings.scope = 'world'; settings.district = ''; settings.upazila = '';
+  saveSettings(); fillAreas(); renderScope(); };
+$('scopeBdBtn').onclick = () => { settings.scope = 'bd'; saveSettings(); renderScope(); };
+$('interestAddBtn').onclick = () => {
+  const tag = $('interestInput').value.trim().toLowerCase().slice(0, 24);
+  if (!tag) return;
+  if (!Array.isArray(settings.interests)) settings.interests = [];
+  if (!settings.interests.includes(tag) && settings.interests.length < 8) settings.interests.push(tag);
+  $('interestInput').value = ''; saveSettings(); renderInterests();
+};
 $('upazilaSelect').onchange = e => { settings.upazila = e.target.value; saveSettings(); };
 $('meetSelect').onchange = e => { settings.meet = e.target.value; saveSettings(); };
 $('showCountry').onchange = e => { settings.showCountry = e.target.checked; saveSettings(); };
@@ -560,7 +674,7 @@ $('voiceTextBtn').onclick = () => { $('voiceTextBox').hidden = !$('voiceTextBox'
 $('voiceComposer').onsubmit = e => {
   e.preventDefault();
   const text = $('voiceMsgInput').value.trim(); if (!text || !peer) return;
-  voiceBubble(text, true); sendWs({ type: 'chat', text }); $('voiceMsgInput').value = '';
+  guardedSend(text, true, () => { $('voiceMsgInput').value = ''; });
 };
 $('findNextBtn').onclick = async () => { if (ratingStars && !ratingSent) await submitReview(); try { await findStranger('voice'); } catch {} };
 $('endedHomeBtn').onclick = async () => { if (ratingStars && !ratingSent) await submitReview(); show('home'); loadReviews(); };

@@ -86,6 +86,54 @@ function readJson(req, cb) {
   });
   req.on('error', () => cb(new Error('read_error')));
 }
+// ---------- visitor analytics (anonymous aggregates, memory only) ----------
+// Only a SHA-256 hash of a random browser id is kept for unique counting.
+// No IP address, name or personal data is stored.
+const analytics = {
+  visits: 0, unique: new Set(), byDay: {},
+  chatsStarted: 0, voiceCallsStarted: 0,
+  countries: {}, districts: {}, scopes: { world: 0, bd: 0 }, interests: {},
+  referrers: { facebook: 0, google: 0, direct: 0, other: 0 }
+};
+function dhakaDay() {
+  try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' }).format(new Date()); }
+  catch { return new Date().toISOString().slice(0, 10); }
+}
+function referrerKind(ref) {
+  const r = String(ref || '').toLowerCase();
+  if (!r) return 'direct';
+  if (/facebook|messenger|fb\.com|fb\.watch/.test(r)) return 'facebook';
+  if (/google\./.test(r)) return 'google';
+  return 'other';
+}
+function bump(obj, key) { if (key) obj[key] = (obj[key] || 0) + 1; }
+function recordVisit(visitorId, referrer, country) {
+  const hash = crypto.createHash('sha256').update(String(visitorId || '')).digest('hex').slice(0, 16);
+  analytics.visits++;
+  if (visitorId) analytics.unique.add(hash);
+  const day = dhakaDay();
+  const d = analytics.byDay[day] || (analytics.byDay[day] = { visits: 0, unique: new Set() });
+  d.visits++;
+  if (visitorId) d.unique.add(hash);
+  analytics.referrers[referrerKind(referrer)]++;
+  if (/^[A-Z]{2}$/.test(country || '')) bump(analytics.countries, country);
+}
+function analyticsSummary() {
+  const today = analytics.byDay[dhakaDay()] || { visits: 0, unique: new Set() };
+  return {
+    visits: analytics.visits,
+    uniqueVisitors: analytics.unique.size,
+    visitsToday: today.visits,
+    uniqueToday: today.unique.size,
+    chatsStarted: analytics.chatsStarted,
+    voiceCallsStarted: analytics.voiceCallsStarted,
+    countries: analytics.countries,
+    districts: analytics.districts,
+    scopes: analytics.scopes,
+    interests: analytics.interests,
+    referrers: analytics.referrers
+  };
+}
 function clientIp(req) {
   return String((req.headers['x-forwarded-for'] || '').split(',')[0] || req.socket.remoteAddress || '').trim();
 }
@@ -130,6 +178,16 @@ const server = http.createServer((req, res) => {
       jsonRes(res, 200, { ok: true, ...reviewSummary(), comment: saved });
     });
   }
+  if (urlPath === '/api/visit' && req.method === 'POST') {
+    if (rateLimited(clientIp(req), 'visit', 120, 10 * 60 * 1000)) return jsonRes(res, 429, { error: 'rate' });
+    return readJson(req, (err, body) => {
+      if (err) return jsonRes(res, 400, { error: 'bad' });
+      const country = countryFromHeaders(req) ||
+        (/^[A-Za-z]{2}$/.test(body.country || '') ? String(body.country).toUpperCase() : '');
+      recordVisit(cleanText(body.visitorId, 64), cleanText(body.referrer, 200), country);
+      jsonRes(res, 200, { ok: true });
+    });
+  }
   if (urlPath === '/api/dev-message' && req.method === 'POST') {
     if (rateLimited(clientIp(req), 'devmsg', 5, 10 * 60 * 1000)) return jsonRes(res, 429, { error: 'rate' });
     return readJson(req, (err, body) => {
@@ -149,6 +207,7 @@ const server = http.createServer((req, res) => {
   if (urlPath === '/api/admin' && req.method === 'GET') {
     if (!adminOk(req)) return jsonRes(res, 401, { error: 'denied' });
     return jsonRes(res, 200, {
+      analytics: analyticsSummary(),
       summary: reviewSummary(),
       comments: publicComments.slice().reverse(),
       messages: devMessages.slice().reverse()
@@ -225,6 +284,22 @@ function publicInfo(client) {
 // A user who selected an area waits up to LOCAL_WAIT_MS for a local match,
 // then widens to anyone, so nobody waits forever.
 const LOCAL_WAIT_MS = Number(process.env.LOCAL_WAIT_MS) || 8000;
+const INTEREST_WAIT_MS = Number(process.env.INTEREST_WAIT_MS) || 8000;
+
+function cleanInterests(v) {
+  if (!Array.isArray(v)) return [];
+  const out = [];
+  for (const raw of v.slice(0, 16)) {
+    const tag = String(raw || '').trim().toLowerCase().slice(0, 24);
+    if (tag && !out.includes(tag)) out.push(tag);
+    if (out.length >= 8) break;
+  }
+  return out;
+}
+function sharedInterests(a, b) {
+  const setB = new Set(b.interests || []);
+  return (a.interests || []).filter(tag => setB.has(tag));
+}
 
 function matchTier(a, b) {
   if (a.district && b.district && a.district === b.district) {
@@ -235,12 +310,26 @@ function matchTier(a, b) {
 function eligible(a, b) {
   if ((a.mode || 'text') !== (b.mode || 'text')) return false; // voice only matches voice
   if (a.blocked.has(b.id) || b.blocked.has(a.id)) return false;
+  // scope: 'bd' = only Bangladesh, never widened beyond it
+  if (a.scope === 'bd' && b.country !== 'BD') return false;
+  if (b.scope === 'bd' && a.country !== 'BD') return false;
   if (a.meet !== 'anyone' && b.country !== a.meet) return false;
   if (b.meet !== 'anyone' && a.country !== b.meet) return false;
   return true;
 }
 function widened(client, now) {
   return !client.district || (now - (client.waitSince || now)) >= LOCAL_WAIT_MS;
+}
+function interestWidened(client, now) {
+  return !(client.interests && client.interests.length) ||
+    (now - (client.waitSince || now)) >= INTEREST_WAIT_MS;
+}
+function preferenceReady(a, b, now) {
+  if (matchTier(a, b) === 2 && !(widened(a, now) && widened(b, now))) return false;
+  if (((a.interests || []).length || (b.interests || []).length) &&
+      sharedInterests(a, b).length === 0 &&
+      !(interestWidened(a, now) && interestWidened(b, now))) return false;
+  return true;
 }
 
 function tryMatch(client) {
@@ -249,10 +338,11 @@ function tryMatch(client) {
   const candidates = waiting
     .map(id => clients.get(id))
     .filter(other => other && eligible(client, other))
-    .sort((x, y) => (matchTier(client, x) - matchTier(client, y)) || ((x.waitSince || 0) - (y.waitSince || 0)));
+    .sort((x, y) => (matchTier(client, x) - matchTier(client, y)) ||
+      (sharedInterests(client, y).length - sharedInterests(client, x).length) ||
+      ((x.waitSince || 0) - (y.waitSince || 0)));
   for (const other of candidates) {
-    const tier = matchTier(client, other);
-    if (tier === 2 && !(widened(client, now) && widened(other, now))) continue;
+    if (!preferenceReady(client, other, now)) continue;
     waiting = waiting.filter(id => id !== other.id && id !== client.id);
     clearTimeout(client.widenTimer); clearTimeout(other.widenTimer);
     clearTimeout(client.voiceOfferTimer); clearTimeout(other.voiceOfferTimer);
@@ -260,8 +350,11 @@ function tryMatch(client) {
     clearAiTimers(client); clearAiTimers(other);
     client.partnerId = other.id;
     other.partnerId = client.id;
-    send(client, { type: 'matched', ...publicInfo(other), initiator: true, selfCodename: client.codename || '', selfAvatar: client.avatar || '' });
-    send(other, { type: 'matched', ...publicInfo(client), initiator: false, selfCodename: other.codename || '', selfAvatar: other.avatar || '' });
+    analytics.chatsStarted++;
+    if (client.mode === 'voice') analytics.voiceCallsStarted++;
+    const shared = sharedInterests(client, other);
+    send(client, { type: 'matched', ...publicInfo(other), sharedInterests: shared, initiator: true, selfCodename: client.codename || '', selfAvatar: client.avatar || '' });
+    send(other, { type: 'matched', ...publicInfo(client), sharedInterests: shared, initiator: false, selfCodename: other.codename || '', selfAvatar: other.avatar || '' });
     return true;
   }
   if (!waiting.includes(client.id)) waiting.push(client.id);
@@ -274,14 +367,16 @@ function tryMatch(client) {
   }
   // re-try when the local wait window expires (own or a waiting peer's)
   clearTimeout(client.widenTimer);
-  const expiries = [client, ...candidates]
-    .filter(c => c.district)
-    .map(c => (c.waitSince || now) + LOCAL_WAIT_MS - now)
-    .filter(ms => ms > 0);
-  if (expiries.length) {
+  const expiries = [];
+  for (const c of [client, ...candidates]) {
+    if (c.district) expiries.push((c.waitSince || now) + LOCAL_WAIT_MS - now);
+    if (c.interests && c.interests.length) expiries.push((c.waitSince || now) + INTEREST_WAIT_MS - now);
+  }
+  const pendingExpiries = expiries.filter(ms => ms > 0);
+  if (pendingExpiries.length) {
     client.widenTimer = setTimeout(() => {
       if (clients.has(client.id) && !client.partnerId && waiting.includes(client.id)) tryMatch(client);
-    }, Math.min(...expiries) + 30);
+    }, Math.min(...pendingExpiries) + 30);
     if (client.widenTimer.unref) client.widenTimer.unref();
   }
   return false;
@@ -541,7 +636,7 @@ function offerHumanToAiUser(human) {
   const aiUsers = [...clients.values()]
     .filter(c => c.aiPartner && !c.partnerId && !c.humanOffer && c.id !== human.id)
     .filter(c => eligible(human, c) && c.aiDeclinedHumanId !== human.id)
-    .filter(c => matchTier(human, c) < 2 || (widened(human, now) && widened(c, now)))
+    .filter(c => preferenceReady(human, c, now))
     .sort((x, y) => (x.waitSince || 0) - (y.waitSince || 0));
   const aiUser = aiUsers[0];
   if (!aiUser) return false;
@@ -561,8 +656,10 @@ function offerHumanToAiUser(human) {
     aiUser.partnerId = h.id;
     h.partnerId = aiUser.id;
     clearAiTimers(h);
-    send(aiUser, { type: 'matched', ...publicInfo(h), initiator: true });
-    send(h, { type: 'matched', ...publicInfo(aiUser), initiator: false });
+    analytics.chatsStarted++;
+    const shared = sharedInterests(aiUser, h);
+    send(aiUser, { type: 'matched', ...publicInfo(h), sharedInterests: shared, initiator: true });
+    send(h, { type: 'matched', ...publicInfo(aiUser), sharedInterests: shared, initiator: false });
   }, AI_SWITCH_MS);
   if (aiUser.humanOffer.timer.unref) aiUser.humanOffer.timer.unref();
   return true;
@@ -607,6 +704,8 @@ wss.on('connection', (ws, req) => {
     meet: 'anyone',
     district: '',
     upazila: '',
+    scope: 'world',
+    interests: [],
     waitSince: 0,
     widenTimer: null,
     blocked: new Set(),
@@ -649,6 +748,12 @@ wss.on('connection', (ws, req) => {
         // optional local preference; empty = whole world (default)
         client.district = String(msg.district || '').slice(0, 60);
         client.upazila = client.district ? String(msg.upazila || '').slice(0, 60) : '';
+        // district selection implies Bangladesh scope
+        client.scope = (client.district || msg.scope === 'bd') ? 'bd' : 'world';
+        client.interests = cleanInterests(msg.interests);
+        analytics.scopes[client.scope]++;
+        if (client.district) bump(analytics.districts, client.district);
+        client.interests.forEach(tag => bump(analytics.interests, tag));
         client.lang = msg.lang === 'bn' ? 'bn' : 'en';
         client.mode = msg.mode === 'voice' ? 'voice' : 'text';
         assignCodename(client);
@@ -664,10 +769,11 @@ wss.on('connection', (ws, req) => {
         client.msgWindow.push(now);
         const text = String(msg.text || '').slice(0, 2000);
         if (text && client.aiPartner) aiSay(client, aiReply(client, text));
-        else if (text) relay({ type: 'chat', text, at: now });
+        else if (text) relay({ type: 'chat', text, at: now, id: String(msg.id || '').slice(0, 64) });
         break;
       }
       case 'typing': if (!client.aiPartner) relay({ type: 'typing', typing: !!msg.typing }); break;
+      case 'seen': if (!client.aiPartner) relay({ type: 'seen', id: String(msg.id || '').slice(0, 64), at: Date.now() }); break;
       case 'lang': client.lang = msg.lang === 'bn' ? 'bn' : 'en'; break;
       case 'ai_stay': {
         // user chose to stay with the AI friend; release the human
