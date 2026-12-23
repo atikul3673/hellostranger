@@ -24,7 +24,7 @@ bn:{tabChat:'💬 চ্যাট',tabFriends:'👥 বন্ধু',tabHistory:
 };
 let lang = settings.lang || ((navigator.language || '').toLowerCase().startsWith('bn') ? 'bn' : 'en');
 function t(key, vars) {
-  let s = (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key;
+  let s = (I18N[lang] && key in I18N[lang]) ? I18N[lang][key] : (key in I18N.en ? I18N.en[key] : key);
   if (vars) for (const k in vars) s = s.replace('{' + k + '}', vars[k]);
   return s;
 }
