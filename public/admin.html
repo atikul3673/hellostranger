@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>HelloStranger — Private Admin</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main>
+  <h1 style="font-size:30px">🔒 HelloStranger Admin</h1>
+  <p class="small">ব্যক্তিগত inbox — শুধু developer-এর জন্য। Private inbox — developer only.</p>
+  <p class="small">⚠️ মতামত ও বার্তা server-এর memory-তে থাকে; server restart/redeploy হলে মুছে যাবে। Reviews and messages live in server memory and reset on restart/redeploy.</p>
+  <form id="keyForm" class="card">
+    <label class="field"><span>Admin key / গোপন key</span>
+      <input id="keyInput" type="password" autocomplete="current-password"></label>
+    <button type="submit" class="primary big">খুলুন / Open</button>
+    <p class="small" id="keyStatus" hidden></p>
+  </form>
+  <div id="adminBody" hidden>
+    <div class="card"><h3>Rating summary / সারসংক্ষেপ</h3><div id="summary"></div></div>
+    <div class="card"><h3>✉️ Private messages / ব্যক্তিগত বার্তা</h3><div id="messages"></div></div>
+    <div class="card"><h3>⭐ Public comments / প্রকাশ্য মতামত</h3><div id="comments"></div></div>
+  </div>
+  <footer><div class="small">Powered by MD ATIKUL ISLAM, Bhaluka, Mymensingh</div></footer>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+let adminKey = sessionStorage.getItem('hs_admin_key') || '';
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const stars = n => '★'.repeat(n) + '☆'.repeat(5 - n);
+const when = at => new Date(at).toLocaleString();
+async function load() {
+  const r = await fetch('/api/admin', { headers: { 'x-admin-key': adminKey } });
+  if (!r.ok) {
+    $('keyStatus').hidden = false;
+    $('keyStatus').textContent = '❌ ভুল key — ঢোকা যায়নি। Wrong key — access denied.';
+    $('adminBody').hidden = true;
+    return;
+  }
+  sessionStorage.setItem('hs_admin_key', adminKey);
+  $('keyStatus').hidden = true;
+  const d = await r.json();
+  $('adminBody').hidden = false;
+  const tags = Object.entries(d.summary.tags || {}).map(([k, v]) => esc(k) + ': ' + v).join(' · ') || '—';
+  $('summary').innerHTML = d.summary.count
+    ? '<b>' + stars(Math.round(d.summary.average)) + ' ' + d.summary.average + '</b> (' + d.summary.count + ' reviews)<br><span class="small">' + tags + '</span>'
+    : 'এখনো কোনো review নেই। No reviews yet.';
+  $('messages').innerHTML = d.messages.length ? d.messages.map(m =>
+    '<div class="listitem"><b>' + esc(m.name || 'Anonymous') + '</b>' +
+    (m.contact ? ' · ' + esc(m.contact) : '') +
+    '<br>' + esc(m.message) + '<br><span class="small">' + when(m.at) + '</span></div>').join('')
+    : '<p class="small">কোনো বার্তা নেই। No messages.</p>';
+  $('comments').innerHTML = d.comments.length ? d.comments.map(c =>
+    '<div class="listitem">' + esc(c.avatar) + ' <b>' + esc(c.codename) + '</b> ' + stars(c.stars) +
+    '<br>' + esc(c.comment) + '<br><span class="small">' + when(c.at) + '</span> ' +
+    '<button type="button" class="ghost" data-del="' + esc(c.id) + '">🗑️ মুছুন / Delete</button></div>').join('')
+    : '<p class="small">কোনো মতামত নেই। No comments.</p>';
+  document.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
+    if (!confirm('এই মতামত মুছবেন? Delete this comment?')) return;
+    await fetch('/api/admin/comments/' + encodeURIComponent(b.dataset.del),
+      { method: 'DELETE', headers: { 'x-admin-key': adminKey } });
+    load();
+  });
+}
+$('keyForm').onsubmit = e => { e.preventDefault(); adminKey = $('keyInput').value.trim(); load(); };
+if (adminKey) { $('keyInput').value = adminKey; load(); }
+</script>
+</body>
+</html>

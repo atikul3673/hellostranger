@@ -74,6 +74,25 @@
     <label class="check"><input type="checkbox" id="ageCheck"> <span data-i18n="age">I am 18 or older and I agree to be kind and keep personal details private.</span></label>
     <button id="startBtn" class="primary big" data-i18n="start">▶ Start chatting</button>
     <p class="small" data-i18n="warn">Adults only (18+). Never share your phone number, address, passwords or money details with a stranger.</p>
+
+    <div id="reviewSummary" class="reviewSummary" hidden></div>
+    <details id="reviewsBox" class="reviewsBox">
+      <summary data-i18n="reviewsTitle">⭐ Reviews / মতামত</summary>
+      <div id="reviewsList"></div>
+      <p class="small" id="reviewsEmpty" data-i18n="reviewsEmpty">No reviews yet. After a call you can rate and write one.</p>
+    </details>
+    <button type="button" id="devMsgToggle" class="ghost big" data-i18n="devMsgBtn">✉️ Developer-কে ব্যক্তিগত বার্তা / Message the developer privately</button>
+    <form id="devMsgForm" class="card" hidden>
+      <p class="small" data-i18n="devMsgNote">🔒 This message is private. Only the developer can read it — it is never shown publicly.</p>
+      <label class="field"><span data-i18n="devMsgName">Your name (optional)</span>
+        <input id="devMsgName" maxlength="60" autocomplete="off"></label>
+      <label class="field"><span data-i18n="devMsgContact">Contact for reply (optional)</span>
+        <input id="devMsgContact" maxlength="80" autocomplete="off"></label>
+      <label class="field"><span data-i18n="devMsgText">Your message</span>
+        <textarea id="devMsgText" maxlength="1000" rows="4"></textarea></label>
+      <button type="submit" class="primary big" data-i18n="devMsgSend">Send privately</button>
+      <p class="small" id="devMsgStatus" hidden></p>
+    </form>
     <div class="faq">
       <h2 data-i18n="faq">Questions</h2>
       <details><summary>Do I need an account?</summary><p>No. No sign-up, no name, no profile. Open the page, press start and say hi.</p></details>
@@ -190,6 +209,12 @@
           <button type="button" data-tag="lag" data-i18n="tagLag">Lag / 3G Issue</button>
           <button type="button" data-tag="loud" data-i18n="tagLoud">Too Loud</button>
         </div>
+
+        <label class="field"><span data-i18n="reviewCommentLabel">Write a public comment (optional)</span>
+          <textarea id="reviewComment" maxlength="280" rows="3" data-i18n-ph="reviewCommentPh" placeholder="How was HelloStranger for you?"></textarea></label>
+        <p class="small" data-i18n="reviewCommentNote">Your comment will be public with your codename. No phone numbers or links, please.</p>
+        <button type="button" id="reviewSubmitBtn" class="primary big" data-i18n="reviewSubmit">Submit review</button>
+        <p class="small" id="reviewStatus" hidden></p>
         <p class="small" id="ratingThanks" hidden data-i18n="ratingThanks">Thanks for your feedback!</p>
       </div>
       <button type="button" id="findNextBtn" class="primary big" data-i18n="findNext">⏭️ Find Next</button>
@@ -250,7 +275,7 @@
 
 <footer>
   <div data-i18n="footer">HelloStranger — be kind, stay safe. Adults only (18+).</div>
-  <div class="small">Developed by MD Atikul Islam · Bhaluka, Mymensingh</div>
+  <div class="small">Powered by MD ATIKUL ISLAM, Bhaluka, Mymensingh</div>
 </footer>
 <script src="bd-areas.js"></script>
 <script src="app.js"></script>

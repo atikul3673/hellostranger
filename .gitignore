@@ -1,3 +1,4 @@
 node_modules/
 .env
 *.log
+ADMIN_KEY_PRIVATE.txt

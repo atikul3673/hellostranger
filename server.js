@@ -31,6 +31,65 @@ const MIME = {
   '.xml': 'application/xml; charset=utf-8'
 };
 
+
+// ---------- reviews / public comments / private developer messages ----------
+// In-memory ONLY (free Render disk is ephemeral): resets on restart/redeploy.
+const ratingAgg = { count: 0, stars: 0, tags: {} };
+const RATING_TAGS = ['respectful','clear','vibe','lag','loud'];
+const publicComments = [];   // {id,codename,avatar,hue,stars,comment,at}
+const devMessages = [];      // PRIVATE: only via key-protected /api/admin
+const ADMIN_KEY_HASH = process.env.ADMIN_KEY_HASH || 'c92f26f0b2b523d837c6f1a6da48d1076c216764e722b5ee2fbeec3d41576104';
+const rateBuckets = new Map(); // ip+kind -> [timestamps]
+function rateLimited(ip, kind, max, windowMs) {
+  const now = Date.now(), key = ip + '|' + kind;
+  const arr = (rateBuckets.get(key) || []).filter(t => now - t < windowMs);
+  if (arr.length >= max) { rateBuckets.set(key, arr); return true; }
+  arr.push(now); rateBuckets.set(key, arr); return false;
+}
+const ABUSE_WORDS = ['fuck','bitch','bastard','whore','slut','nigger','মাদারচোদ','বানচোদ','খানকি','চোদ','শালা কুত্তা','madarchod','banchod','khanki','chodna'];
+function commentProblem(text) {
+  const t = String(text || '');
+  if (/(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|io|xyz|top|click|link)\b)/i.test(t)) return 'link';
+  const digits = t.replace(/[^\d\u09E6-\u09EF]/g, '');
+  if (digits.length >= 7) return 'phone';
+  const low = t.toLowerCase();
+  if (ABUSE_WORDS.some(w => low.includes(w))) return 'abuse';
+  return '';
+}
+function cleanText(v, max) { return String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max); }
+function reviewSummary() {
+  return { count: ratingAgg.count, average: ratingAgg.count ? Math.round((ratingAgg.stars / ratingAgg.count) * 10) / 10 : 0, tags: ratingAgg.tags };
+}
+function addRating(stars, tags) {
+  ratingAgg.count++; ratingAgg.stars += stars;
+  (Array.isArray(tags) ? tags : []).slice(0, 5).forEach(tag => {
+    if (RATING_TAGS.includes(tag)) ratingAgg.tags[tag] = (ratingAgg.tags[tag] || 0) + 1;
+  });
+}
+function adminOk(req) {
+  const key = String(req.headers['x-admin-key'] || '');
+  if (!key) return false;
+  const hash = crypto.createHash('sha256').update(key).digest('hex');
+  return hash.length === ADMIN_KEY_HASH.length &&
+    crypto.timingSafeEqual(Buffer.from(hash), Buffer.from(ADMIN_KEY_HASH));
+}
+function jsonRes(res, code, obj) {
+  res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' });
+  res.end(JSON.stringify(obj));
+}
+function readJson(req, cb) {
+  let body = '', tooBig = false;
+  req.on('data', chunk => { body += chunk; if (body.length > 16384) tooBig = true; });
+  req.on('end', () => {
+    if (tooBig) return cb(new Error('too_big'));
+    try { cb(null, body ? JSON.parse(body) : {}); } catch { cb(new Error('bad_json')); }
+  });
+  req.on('error', () => cb(new Error('read_error')));
+}
+function clientIp(req) {
+  return String((req.headers['x-forwarded-for'] || '').split(',')[0] || req.socket.remoteAddress || '').trim();
+}
+
 const server = http.createServer((req, res) => {
   let urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
   if (urlPath === '/') urlPath = '/index.html';
@@ -38,6 +97,72 @@ const server = http.createServer((req, res) => {
     res.writeHead(200, { 'Content-Type': 'application/json' });
     return res.end(JSON.stringify({ ok: true, online: clients.size, waiting: waiting.length }));
   }
+
+  // ----- reviews / comments / private developer messages / admin -----
+  if (urlPath === '/admin') urlPath = '/admin.html';
+  if (urlPath === '/api/reviews' && req.method === 'GET') {
+    return jsonRes(res, 200, { ...reviewSummary(), comments: publicComments.slice(-100).reverse() });
+  }
+  if (urlPath === '/api/reviews' && req.method === 'POST') {
+    if (rateLimited(clientIp(req), 'review', 10, 10 * 60 * 1000)) return jsonRes(res, 429, { error: 'rate' });
+    return readJson(req, (err, body) => {
+      if (err) return jsonRes(res, 400, { error: 'bad' });
+      const stars = Math.round(Number(body.stars) || 0);
+      if (stars < 1 || stars > 5) return jsonRes(res, 400, { error: 'stars' });
+      const comment = cleanText(body.comment, 280);
+      if (comment) {
+        const problem = commentProblem(comment);
+        if (problem) return jsonRes(res, 400, { error: problem });
+      }
+      addRating(stars, body.tags);
+      let saved = null;
+      if (comment) {
+        saved = {
+          id: crypto.randomUUID(),
+          codename: cleanText(body.codename, 24) || 'Stranger',
+          avatar: cleanText(body.avatar, 8) || '🙂',
+          hue: Math.max(0, Math.min(359, Math.round(Number(body.hue) || 40))),
+          stars, comment, at: Date.now()
+        };
+        publicComments.push(saved);
+        if (publicComments.length > 500) publicComments.splice(0, publicComments.length - 500);
+      }
+      jsonRes(res, 200, { ok: true, ...reviewSummary(), comment: saved });
+    });
+  }
+  if (urlPath === '/api/dev-message' && req.method === 'POST') {
+    if (rateLimited(clientIp(req), 'devmsg', 5, 10 * 60 * 1000)) return jsonRes(res, 429, { error: 'rate' });
+    return readJson(req, (err, body) => {
+      if (err) return jsonRes(res, 400, { error: 'bad' });
+      const message = cleanText(body.message, 1000);
+      if (!message) return jsonRes(res, 400, { error: 'empty' });
+      devMessages.push({
+        id: crypto.randomUUID(),
+        name: cleanText(body.name, 60),
+        contact: cleanText(body.contact, 80),
+        message, at: Date.now()
+      });
+      if (devMessages.length > 500) devMessages.splice(0, devMessages.length - 500);
+      jsonRes(res, 200, { ok: true });
+    });
+  }
+  if (urlPath === '/api/admin' && req.method === 'GET') {
+    if (!adminOk(req)) return jsonRes(res, 401, { error: 'denied' });
+    return jsonRes(res, 200, {
+      summary: reviewSummary(),
+      comments: publicComments.slice().reverse(),
+      messages: devMessages.slice().reverse()
+    });
+  }
+  const delMatch = urlPath.match(/^\/api\/admin\/comments\/([\w-]+)$/);
+  if (delMatch && req.method === 'DELETE') {
+    if (!adminOk(req)) return jsonRes(res, 401, { error: 'denied' });
+    const idx = publicComments.findIndex(c => c.id === delMatch[1]);
+    if (idx < 0) return jsonRes(res, 404, { error: 'not_found' });
+    publicComments.splice(idx, 1);
+    return jsonRes(res, 200, { ok: true });
+  }
+  if (urlPath.startsWith('/api/')) return jsonRes(res, 404, { error: 'not_found' });
   const filePath = path.normalize(path.join(PUBLIC_DIR, urlPath));
   if (!filePath.startsWith(PUBLIC_DIR)) { res.writeHead(403); return res.end('Forbidden'); }
   fs.readFile(filePath, (err, data) => {
@@ -92,9 +217,7 @@ function publicInfo(client) {
     hue: client.hue || 40
   };
 }
-// Call ratings: in-memory aggregate only, no personal data, resets on restart.
-const ratingAgg = { count: 0, stars: 0, tags: {} };
-const RATING_TAGS = ['respectful','clear','vibe','lag','loud'];
+// (rating state defined above, before the HTTP server)
 
 // Local (district/upazila) preference: only for users who selected an area.
 // Default (nothing selected) = whole world, match anyone immediately.
@@ -623,12 +746,7 @@ wss.on('connection', (ws, req) => {
       }
       case 'rating': {
         const stars = Math.max(1, Math.min(5, Math.round(Number(msg.stars) || 0)));
-        if (stars >= 1) {
-          ratingAgg.count++; ratingAgg.stars += stars;
-          (Array.isArray(msg.tags) ? msg.tags : []).slice(0, 5).forEach(tag => {
-            if (RATING_TAGS.includes(tag)) ratingAgg.tags[tag] = (ratingAgg.tags[tag] || 0) + 1;
-          });
-        }
+        if (stars >= 1) addRating(stars, msg.tags);
         send(client, { type: 'rating_ok', count: ratingAgg.count });
         break;
       }

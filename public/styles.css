@@ -129,3 +129,11 @@ html.lang-chosen #langSplash{display:none!important}
 .tagRow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:12px 0 18px}
 .tagRow button{padding:11px 16px;border-radius:999px;border:1px solid var(--border);background:var(--card2);color:var(--text);font-weight:700;cursor:pointer}
 .tagRow button.active{border-color:var(--accent);background:#ffb02033}
+/* reviews + private developer message */
+.reviewSummary{font-size:19px;font-weight:800;color:var(--accent);margin:16px 0 8px}
+.reviewsBox{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:13px 15px;margin:10px 0}
+.reviewsBox summary{font-weight:800;cursor:pointer;color:var(--muted)}
+.reviewAvatar{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;font-size:18px;vertical-align:middle}
+.reviewStars{color:var(--accent);letter-spacing:2px}
+.field textarea{display:block;width:100%;margin-top:6px;padding:13px;border-radius:14px;border:1px solid var(--border);background:var(--card);color:var(--text);font-size:16px;font-family:inherit;resize:vertical}
+.field textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px #ffb02033}
