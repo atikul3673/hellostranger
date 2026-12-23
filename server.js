@@ -66,6 +66,18 @@ function send(client, obj) {
   if (client && client.ws.readyState === 1) client.ws.send(JSON.stringify(obj));
 }
 
+// Voice-mode codenames/avatars: our own list, assigned fresh per search.
+const CODENAMES = [
+  ['Mango','🥭'],['Lotus','🪷'],['Jasmine','🌼'],['Papaya','🍈'],['River','🌊'],
+  ['Monsoon','🌧️'],['Banyan','🌳'],['Firefly','✨'],['Peacock','🦚'],['Dolphin','🐬'],
+  ['Sunflower','🌻'],['Coconut','🥥'],['Rainbow','🌈'],['Butterfly','🦋'],['Moonlight','🌙'],
+  ['Starfruit','⭐'],['Bamboo','🎋'],['Coral','🪸'],['Falcon','🦅'],['Orchid','🌸']
+];
+function assignCodename(client) {
+  const [name, avatar] = CODENAMES[Math.floor(Math.random() * CODENAMES.length)];
+  client.codename = name; client.avatar = avatar;
+  client.hue = Math.floor(Math.random() * 360);
+}
 function publicInfo(client) {
   return {
     peerId: client.id,
@@ -73,9 +85,16 @@ function publicInfo(client) {
     nickname: client.nickname || 'Stranger',
     // district/upazila only ever set when the user selected them to share
     district: client.district || '',
-    upazila: client.upazila || ''
+    upazila: client.upazila || '',
+    mode: client.mode || 'text',
+    codename: client.codename || '',
+    avatar: client.avatar || '🙂',
+    hue: client.hue || 40
   };
 }
+// Call ratings: in-memory aggregate only, no personal data, resets on restart.
+const ratingAgg = { count: 0, stars: 0, tags: {} };
+const RATING_TAGS = ['respectful','clear','vibe','lag','loud'];
 
 // Local (district/upazila) preference: only for users who selected an area.
 // Default (nothing selected) = whole world, match anyone immediately.
@@ -91,6 +110,7 @@ function matchTier(a, b) {
   return 2;
 }
 function eligible(a, b) {
+  if ((a.mode || 'text') !== (b.mode || 'text')) return false; // voice only matches voice
   if (a.blocked.has(b.id) || b.blocked.has(a.id)) return false;
   if (a.meet !== 'anyone' && b.country !== a.meet) return false;
   if (b.meet !== 'anyone' && a.country !== b.meet) return false;
@@ -112,18 +132,23 @@ function tryMatch(client) {
     if (tier === 2 && !(widened(client, now) && widened(other, now))) continue;
     waiting = waiting.filter(id => id !== other.id && id !== client.id);
     clearTimeout(client.widenTimer); clearTimeout(other.widenTimer);
+    clearTimeout(client.voiceOfferTimer); clearTimeout(other.voiceOfferTimer);
+    if (client.codename && client.codename === other.codename) assignCodename(other);
     clearAiTimers(client); clearAiTimers(other);
     client.partnerId = other.id;
     other.partnerId = client.id;
-    send(client, { type: 'matched', ...publicInfo(other), initiator: true });
-    send(other, { type: 'matched', ...publicInfo(client), initiator: false });
+    send(client, { type: 'matched', ...publicInfo(other), initiator: true, selfCodename: client.codename || '', selfAvatar: client.avatar || '' });
+    send(other, { type: 'matched', ...publicInfo(client), initiator: false, selfCodename: other.codename || '', selfAvatar: other.avatar || '' });
     return true;
   }
   if (!waiting.includes(client.id)) waiting.push(client.id);
-  send(client, { type: 'waiting', online: clients.size });
-  // someone chatting with the AI friend? offer this human to them
-  if (offerHumanToAiUser(client)) return false;
-  scheduleAi(client);
+  send(client, { type: 'waiting', online: clients.size, mode: client.mode || 'text' });
+  if (client.mode === 'voice') { scheduleVoiceAiOffer(client); }
+  else {
+    // someone chatting with the AI friend? offer this human to them
+    if (offerHumanToAiUser(client)) return false;
+    scheduleAi(client);
+  }
   // re-try when the local wait window expires (own or a waiting peer's)
   clearTimeout(client.widenTimer);
   const expiries = [client, ...candidates]
@@ -373,9 +398,21 @@ function scheduleAi(client) {
   if (client.aiTimer.unref) client.aiTimer.unref();
 }
 
+// Voice mode: Maya is text-only, so after a wait we offer a text chat with her.
+const VOICE_AI_OFFER_MS = Number(process.env.VOICE_AI_OFFER_MS) || 15000;
+function scheduleVoiceAiOffer(client) {
+  clearTimeout(client.voiceOfferTimer);
+  client.voiceOfferTimer = setTimeout(() => {
+    if (clients.has(client.id) && !client.partnerId && waiting.includes(client.id))
+      send(client, { type: 'voice_ai_offer' });
+  }, VOICE_AI_OFFER_MS);
+  if (client.voiceOfferTimer.unref) client.voiceOfferTimer.unref();
+}
+
 // A human is waiting and could not match anyone: offer them to the
 // longest-chatting AI user (auto-switch after AI_SWITCH_MS unless "stay").
 function offerHumanToAiUser(human) {
+  if (human.mode === 'voice') return false; // AI friend is text-only
   if (human.partnerId || human.aiPartner || human.offeredTo) return false;
   const now = Date.now();
   const aiUsers = [...clients.values()]
@@ -419,6 +456,7 @@ function cancelOffer(aiUser, human, aiTextKey) {
 function leavePartner(client, reason) {
   endAiChat(client);
   clearAiTimers(client);
+  clearTimeout(client.voiceOfferTimer);
   if (client.offeredTo) {
     const aiUser = clients.get(client.offeredTo);
     cancelOffer(aiUser, client, 'humanLeft');
@@ -450,6 +488,9 @@ wss.on('connection', (ws, req) => {
     widenTimer: null,
     blocked: new Set(),
     lang: 'en',
+    mode: 'text',
+    codename: '', avatar: '🙂', hue: 40,
+    voiceOfferTimer: null,
     aiPartner: false,
     aiTimer: null,
     aiTimerActive: false,
@@ -486,6 +527,8 @@ wss.on('connection', (ws, req) => {
         client.district = String(msg.district || '').slice(0, 60);
         client.upazila = client.district ? String(msg.upazila || '').slice(0, 60) : '';
         client.lang = msg.lang === 'bn' ? 'bn' : 'en';
+        client.mode = msg.mode === 'voice' ? 'voice' : 'text';
+        assignCodename(client);
         client.waitSince = Date.now();
         tryMatch(client);
         break;
@@ -565,10 +608,28 @@ wss.on('connection', (ws, req) => {
         else relay({ type: 'keep_in_touch' });
         break;
       }
-      case 'skip': {
+      case 'skip':
+      case 'voice_next': {
         leavePartner(client, 'skipped');
+        assignCodename(client);
         client.waitSince = Date.now();
         tryMatch(client);
+        break;
+      }
+      case 'voice_end': {
+        leavePartner(client, 'left');
+        send(client, { type: 'voice_ended' });
+        break;
+      }
+      case 'rating': {
+        const stars = Math.max(1, Math.min(5, Math.round(Number(msg.stars) || 0)));
+        if (stars >= 1) {
+          ratingAgg.count++; ratingAgg.stars += stars;
+          (Array.isArray(msg.tags) ? msg.tags : []).slice(0, 5).forEach(tag => {
+            if (RATING_TAGS.includes(tag)) ratingAgg.tags[tag] = (ratingAgg.tags[tag] || 0) + 1;
+          });
+        }
+        send(client, { type: 'rating_ok', count: ratingAgg.count });
         break;
       }
       case 'stop': leavePartner(client, 'left'); break;

@@ -59,6 +59,18 @@
       <select id="upazilaSelect"><option value="">সব উপজেলা / Any upazila</option></select>
     </label>
     <p class="small" id="areaNote" data-i18n="areaNote">Default-এ সারা বিশ্বের যে কারো সঙ্গে chat হবে। জেলা/উপজেলা বাছলে আগে কাছের মানুষ খুঁজবে, না পেলে কিছুক্ষণ পর সবার সঙ্গে মিলিয়ে দেবে। জেলা/উপজেলা বাছলেই শুধু সেটা অপরজন দেখতে পাবে।</p>
+    <div id="inAppBanner" class="inapp" hidden>
+      <b data-i18n="inAppTitle">Facebook / Messenger detected</b>
+      <p data-i18n="inAppText">Voice audio may fail inside this in-app browser. Please open this page in Chrome or Safari for voice chat.</p>
+      <button type="button" id="openChromeBtn" class="ghost" data-i18n="openChrome">Open in Chrome</button>
+    </div>
+    <div class="field"><span data-i18n="modeLabel">How do you want to chat?</span>
+      <div class="modeRow" role="group" aria-label="Chat mode">
+        <button type="button" id="modeTextBtn" class="modeBtn" data-i18n="modeText">💬 Text chat</button>
+        <button type="button" id="modeVoiceBtn" class="modeBtn" data-i18n="modeVoice">🎙️ Voice chat</button>
+      </div>
+      <p class="small" id="modeNote" data-i18n="modeNoteText">Text first. Call only if both of you agree.</p>
+    </div>
     <label class="check"><input type="checkbox" id="ageCheck"> <span data-i18n="age">I am 18 or older and I agree to be kind and keep personal details private.</span></label>
     <button id="startBtn" class="primary big" data-i18n="start">▶ Start chatting</button>
     <p class="small" data-i18n="warn">Adults only (18+). Never share your phone number, address, passwords or money details with a stranger.</p>
@@ -120,6 +132,71 @@
       <input id="msgInput" data-i18n-ph="say" placeholder="Say something…" maxlength="2000" autocomplete="off" disabled>
       <button type="submit" id="sendBtn" class="primary" disabled>➤</button>
     </form>
+  </section>
+
+  <!-- VOICE -->
+  <section id="view-voice" class="view" hidden>
+    <div id="voiceFinding" class="voiceCard">
+      <div class="pulseWrap"><div class="pulseRing"></div><div class="pulseRing r2"></div><div class="pulseCore">🎙️</div></div>
+      <h2 data-i18n="findingVoice">Finding someone…</h2>
+      <p class="small" data-i18n="findingVoiceNote">Waiting for another voice user to join. Keep this page open.</p>
+      <div class="voiceMeta"><span id="findTimer" class="chip">00:00</span><span id="findPref" class="chip"></span></div>
+      <div id="voiceAiOffer" hidden>
+        <p class="small" data-i18n="voiceAiOfferText">No one yet? Our AI friend Maya 🤖 can text-chat with you while you wait.</p>
+        <button type="button" id="voiceAiBtn" class="primary" data-i18n="voiceAiBtn">💬 Text chat with AI friend</button>
+      </div>
+      <button type="button" id="voiceCancelBtn" class="ghost big" data-i18n="cancel">Cancel</button>
+    </div>
+
+    <div id="voiceCall" class="voiceCard dark" hidden>
+      <div class="voiceTop"><span id="voiceStatus" data-i18n="connectingVoice">Connecting…</span>
+        <button type="button" id="voiceReportBtn" class="chipbtn" data-i18n="blockReport">🚩 Block and report</button></div>
+      <div id="voiceAvatar" class="voiceAvatar">🙂</div>
+      <div id="voiceName" class="voiceName">Stranger</div>
+      <div id="voiceArea" class="small"></div>
+      <div id="voiceTimer" class="voiceTimer">00:00</div>
+      <div class="voiceRow">
+        <button type="button" id="voiceKeepBtn" class="chipbtn" data-i18n="addFriend">+ Add friend</button>
+        <button type="button" id="voiceTextBtn" class="chipbtn" aria-label="Text chat">💬</button>
+      </div>
+      <div id="voiceTextBox" hidden>
+        <div id="voiceMessages"></div>
+        <form id="voiceComposer">
+          <input id="voiceMsgInput" data-i18n-ph="say" placeholder="Say something…" maxlength="2000" autocomplete="off">
+          <button type="submit" class="primary">➤</button>
+        </form>
+      </div>
+      <div class="voiceControls">
+        <button type="button" id="voiceMuteBtn" class="vcBtn" aria-label="Mute">🎙️</button>
+        <button type="button" id="voiceEndBtn" class="vcBtn end" data-i18n="endBtn">📞 End</button>
+        <button type="button" id="voiceNextBtn" class="vcBtn" data-i18n="nextBtn">⏭️ Next</button>
+      </div>
+      <p class="small" data-i18n="keepPrivate">Keep your name and number private</p>
+    </div>
+
+    <div id="voiceEnded" class="voiceCard" hidden>
+      <div id="endedAvatar" class="voiceAvatar smallAvatar">🙂</div>
+      <h2 data-i18n="callEndedTitle">Call ended</h2>
+      <p class="small" id="endedText"></p>
+      <div id="ratingBox">
+        <p data-i18n="rateQ">How was the conversation &amp; voice quality?</p>
+        <div id="stars" class="stars">
+          <button type="button" data-star="1">☆</button><button type="button" data-star="2">☆</button><button type="button" data-star="3">☆</button><button type="button" data-star="4">☆</button><button type="button" data-star="5">☆</button>
+        </div>
+        <div id="ratingTags" class="tagRow">
+          <button type="button" data-tag="respectful" data-i18n="tagRespectful">Respectful</button>
+          <button type="button" data-tag="clear" data-i18n="tagClear">Clear Audio</button>
+          <button type="button" data-tag="vibe" data-i18n="tagVibe">Great Vibe</button>
+          <button type="button" data-tag="lag" data-i18n="tagLag">Lag / 3G Issue</button>
+          <button type="button" data-tag="loud" data-i18n="tagLoud">Too Loud</button>
+        </div>
+        <p class="small" id="ratingThanks" hidden data-i18n="ratingThanks">Thanks for your feedback!</p>
+      </div>
+      <button type="button" id="findNextBtn" class="primary big" data-i18n="findNext">⏭️ Find Next</button>
+      <button type="button" id="endedReportBtn" class="ghost big" data-i18n="reportPartner">🚩 Report Partner</button>
+      <button type="button" id="endedHomeBtn" class="ghost big" data-i18n="backHome">Back to home</button>
+    </div>
+    <audio id="remoteAudio" autoplay playsinline></audio>
   </section>
 
   <!-- FRIENDS -->
