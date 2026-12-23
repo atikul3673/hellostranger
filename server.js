@@ -70,22 +70,48 @@ function publicInfo(client) {
   return {
     peerId: client.id,
     country: client.showCountry ? client.country : '',
-    nickname: client.nickname || 'Stranger'
+    nickname: client.nickname || 'Stranger',
+    // district/upazila only ever set when the user selected them to share
+    district: client.district || '',
+    upazila: client.upazila || ''
   };
 }
 
+// Local (district/upazila) preference: only for users who selected an area.
+// Default (nothing selected) = whole world, match anyone immediately.
+// Tier 0 = same upazila, 1 = same district, 2 = anyone else.
+// A user who selected an area waits up to LOCAL_WAIT_MS for a local match,
+// then widens to anyone, so nobody waits forever.
+const LOCAL_WAIT_MS = Number(process.env.LOCAL_WAIT_MS) || 8000;
+
+function matchTier(a, b) {
+  if (a.district && b.district && a.district === b.district) {
+    return (a.upazila && b.upazila && a.upazila === b.upazila) ? 0 : 1;
+  }
+  return 2;
+}
+function eligible(a, b) {
+  if (a.blocked.has(b.id) || b.blocked.has(a.id)) return false;
+  if (a.meet !== 'anyone' && b.country !== a.meet) return false;
+  if (b.meet !== 'anyone' && a.country !== b.meet) return false;
+  return true;
+}
+function widened(client, now) {
+  return !client.district || (now - (client.waitSince || now)) >= LOCAL_WAIT_MS;
+}
+
 function tryMatch(client) {
-  // remove stale waiting entries
   waiting = waiting.filter(id => clients.has(id) && !clients.get(id).partnerId && id !== client.id);
-  for (let i = 0; i < waiting.length; i++) {
-    const other = clients.get(waiting[i]);
-    if (!other) continue;
-    // never rematch blocked/reported either way
-    if (client.blocked.has(other.id) || other.blocked.has(client.id)) continue;
-    // who-to-meet preference: 'anyone' or a 2-letter country code
-    if (client.meet !== 'anyone' && other.country !== client.meet) continue;
-    if (other.meet !== 'anyone' && client.country !== other.meet) continue;
-    waiting.splice(i, 1);
+  const now = Date.now();
+  const candidates = waiting
+    .map(id => clients.get(id))
+    .filter(other => other && eligible(client, other))
+    .sort((x, y) => (matchTier(client, x) - matchTier(client, y)) || ((x.waitSince || 0) - (y.waitSince || 0)));
+  for (const other of candidates) {
+    const tier = matchTier(client, other);
+    if (tier === 2 && !(widened(client, now) && widened(other, now))) continue;
+    waiting = waiting.filter(id => id !== other.id && id !== client.id);
+    clearTimeout(client.widenTimer); clearTimeout(other.widenTimer);
     client.partnerId = other.id;
     other.partnerId = client.id;
     send(client, { type: 'matched', ...publicInfo(other), initiator: true });
@@ -94,6 +120,18 @@ function tryMatch(client) {
   }
   if (!waiting.includes(client.id)) waiting.push(client.id);
   send(client, { type: 'waiting', online: clients.size });
+  // re-try when the local wait window expires (own or a waiting peer's)
+  clearTimeout(client.widenTimer);
+  const expiries = [client, ...candidates]
+    .filter(c => c.district)
+    .map(c => (c.waitSince || now) + LOCAL_WAIT_MS - now)
+    .filter(ms => ms > 0);
+  if (expiries.length) {
+    client.widenTimer = setTimeout(() => {
+      if (clients.has(client.id) && !client.partnerId && waiting.includes(client.id)) tryMatch(client);
+    }, Math.min(...expiries) + 30);
+    if (client.widenTimer.unref) client.widenTimer.unref();
+  }
   return false;
 }
 
@@ -104,6 +142,7 @@ function leavePartner(client, reason) {
     send(partner, { type: 'partner_left', reason: reason || 'left' });
   }
   client.partnerId = null;
+  clearTimeout(client.widenTimer);
   waiting = waiting.filter(id => id !== client.id);
 }
 
@@ -118,6 +157,10 @@ wss.on('connection', (ws, req) => {
     showCountry: true,
     nickname: 'Stranger',
     meet: 'anyone',
+    district: '',
+    upazila: '',
+    waitSince: 0,
+    widenTimer: null,
     blocked: new Set(),
     reports: 0,
     lastMsgAt: 0,
@@ -143,6 +186,10 @@ wss.on('connection', (ws, req) => {
         client.showCountry = msg.showCountry !== false;
         client.meet = (msg.meet === 'anyone' || /^[A-Za-z]{2}$/.test(msg.meet || '')) ? String(msg.meet).toUpperCase() === 'ANYONE' ? 'anyone' : String(msg.meet).toUpperCase() : 'anyone';
         client.blocked = new Set(Array.isArray(msg.blocked) ? msg.blocked.slice(0, 500).map(String) : []);
+        // optional local preference; empty = whole world (default)
+        client.district = String(msg.district || '').slice(0, 60);
+        client.upazila = client.district ? String(msg.upazila || '').slice(0, 60) : '';
+        client.waitSince = Date.now();
         tryMatch(client);
         break;
       }
@@ -173,6 +220,7 @@ wss.on('connection', (ws, req) => {
       case 'keep_in_touch': relay({ type: 'keep_in_touch' }); break;
       case 'skip': {
         leavePartner(client, 'skipped');
+        client.waitSince = Date.now();
         tryMatch(client);
         break;
       }

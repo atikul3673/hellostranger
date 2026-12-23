@@ -61,3 +61,17 @@ h1{font-size:42px;line-height:1.08;margin:18px 0 10px}h2{margin:8px 0 12px}h3{ma
 .modalcard .choices button{min-width:118px}
 footer{text-align:center;color:var(--muted);padding:22px 16px 96px;line-height:1.6}
 @media(max-width:430px){h1{font-size:36px}.iconbtn{width:36px;height:36px}.bubble{max-width:88%}}
+/* polish 2026-12-23: gradient hero, glass cards, language selector */
+body{background:radial-gradient(900px 500px at 85% -10%,#ffb02033,transparent 60%),radial-gradient(700px 420px at -10% 20%,#f6c6d822,transparent 55%),var(--bg)}
+.topbar{backdrop-filter:blur(10px);position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 82%,transparent)}
+.topright{display:flex;align-items:center;gap:10px}
+#langSelect{padding:8px 10px;border-radius:999px;border:1px solid var(--border);background:var(--card);color:var(--text);font-weight:700;cursor:pointer}
+h1{background:linear-gradient(92deg,var(--text),var(--accent));-webkit-background-clip:text;background-clip:text;color:transparent}
+.points li{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:8px 14px;margin:8px 0;line-height:1.5}
+.primary{box-shadow:0 8px 24px #ffb02044;transition:transform .15s,box-shadow .15s}
+.primary:hover{transform:translateY(-1px);box-shadow:0 12px 30px #ffb02055}
+.field select,.field input{transition:border-color .15s,box-shadow .15s}
+.field select:focus,.field input:focus,#msgInput:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px #ffb02033}
+.bubble{box-shadow:0 4px 14px #0003}
+.card,.faq details,.listitem{box-shadow:0 6px 20px #0002}
+.iconbtn{transition:transform .15s}.iconbtn:hover{transform:scale(1.07)}

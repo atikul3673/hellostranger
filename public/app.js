@@ -16,7 +16,26 @@ const store = {
   get(k, d) { try { const v = JSON.parse(localStorage.getItem('hs_' + k)); return v === null ? d : v; } catch { return d; } },
   set(k, v) { try { localStorage.setItem('hs_' + k, JSON.stringify(v)); } catch {} }
 };
-let settings = Object.assign({ meet: 'anyone', showCountry: true, saveHistory: true, sounds: true, darkMode: true, country: 'BD', nickname: '' }, store.get('settings', {}));
+let settings = Object.assign({ meet: 'anyone', showCountry: true, saveHistory: true, sounds: true, darkMode: true, country: 'BD', nickname: '', district: '', upazila: '', lang: '' }, store.get('settings', {}));
+/* ---------- language: বাংলা / English ---------- */
+const I18N = {
+en:{tabChat:'💬 Chat',tabFriends:'👥 Friends',tabHistory:'🕘 History',tabSettings:'⚙️ Settings',h1:'Two people. One hello.',lead:'Press start and you are talking to someone new, anywhere in the world. No account, no profile, and your messages are never stored on our server.',p1:'✍️ Text first, no sign-up',p2:'📞 Audio / video call only if both of you agree',p3:'🎮 Games inside the chat',p4:'⏭️ Skip whenever you like',nickname:'Your nickname (optional)',country:'Your country (if not detected)',whoChat:'Who do you want to chat with? (optional)',upazila:'Upazila (optional)',areaNote:'By default you chat with anyone in the whole world. Pick a district/upazila and we look for nearby people first; if none is found, after a short wait we match you with anyone. Your district/upazila is shown to the other person only if you pick it.',age:'I am 18 or older and I agree to be kind and keep personal details private.',start:'▶ Start chatting',warn:'Adults only (18+). Never share your phone number, address, passwords or money details with a stranger.',faq:'Questions',notStored:'🔒 Not stored on server',typing:'Stranger is typing…',invitePlay:'Invite them to play',skip:'Skip',say:'Say something…',friends:'Friends',friendsNote:'People you both chose to keep in touch with. Saved only in this browser — no account needed.',history:'History',historyNote:'Your recent chats in this browser (7 days). Never on our server.',clearHistory:'Clear history',settings:'Chat settings',settingsNote:'Who you meet and your country count from your next chat. This one stays as it is.',whoMeet:'Who you meet',showCountry:'Show my country',showCountryNote:'People you meet see your country, never more.',passport:'Passport',saveHistory:'Save chats in History',saveHistoryNote:'Your chats stay in this browser for 7 days, never on our servers.',device:'This device',sounds:'Sounds',soundsNote:'A chime when someone is found or writes.',dark:'Dark mode',darkNote:'Light text on a dark page.',backChat:'💬 Back to the chat',footer:'HelloStranger — be kind, stay safe. Adults only (18+).',mute:'🎙️ Mute',unmute:'🔇 Unmute',camOff:'📷 Camera off',camOn:'📷 Camera on',endCall:'End call',wholeWorld:'🌍 Whole world / সারা বিশ্ব (default)',anyUpazila:'Any upazila / সব উপজেলা',anyone:'Anyone, anywhere',only:'only',finding:'Finding someone…',waiting:'Waiting for a stranger…',looking:'Looking for a stranger… If nobody is online yet, stay a moment or invite a friend with the share button ↗',matched:'You are chatting with {where}. Say hi!\nBe kind, and keep personal details to yourself.\nMessages are relayed only and never saved on our server.',left:'Stranger left',leftMsg:'The stranger left. Press Skip to meet someone new.',reported:'Reported. You will not be matched with them again. Press Skip for someone new.',blocked:'Blocked. You will not be matched with them again. Press Skip for someone new.',keepSent:'🤝 Keep-in-touch sent. If they agree too, they will be saved in Friends.',keepTheirs:'🤝 They want to keep in touch. Tap 🤝 if you agree too.',keepBoth:'🤝 You both chose Keep in touch. Saved in Friends (this browser only).',accept:'Accept',decline:'Decline',cancel:'Cancel',report:'Report',blockOnly:'Block only',reportQ:'Report this person?<br>You will not be matched with them again.',gameInvite:'🎮 They invited you to play <b>{game}</b>.',gameDeclined:'They declined the game.',gameEnded:'Game ended.',gameStarted:'🎮 {game} started.',invited:'🎮 Invited them to play {game}…',waitMatch:'Wait until you are matched with someone.',callReq:'{kind} call request.<br>Only accept if you want to talk.',audio:'📞 Audio',video:'🎥 Video',callRequested:'{kind} call requested. Waiting for them to accept…',callDeclined:'Call declined. You can keep chatting.',callEnded:'Call ended. Back to chat.',noMedia:'Camera/microphone permission was not given, so the call cannot start.',connecting:'{kind} call connecting…',connected:'{kind} call connected',connLost:'Connection lost. Press Skip to try again.',couldNot:'Could not connect. Check your internet and press Skip.',ageAlert:'Please confirm you are 18 or older.',linkCopied:'Link copied. Send it to a friend!',online:'online',somewhere:'🌍 Somewhere',passportCount:'Countries you have met: {n}',noFriends:'No friends yet. Chat with someone and both tap 🤝.',noHistory:'No saved chats yet.',quitGame:'Quit game',yourTurn:'Your turn',theirTurn:'Their turn',youAre:'You are',pickOne:'Pick one',chooseOne:'Choose one',waitingThem:'Waiting for them…',draw:'draw!',youWin:'You win! 🎉',theyWin:'They win.',matchedChoice:'🎮 You matched! Same choice.',diffChoice:'🎮 Different choices — ask them why!'},
+bn:{tabChat:'💬 চ্যাট',tabFriends:'👥 বন্ধু',tabHistory:'🕘 ইতিহাস',tabSettings:'⚙️ সেটিংস',h1:'দুজন মানুষ। একটা হ্যালো।',lead:'Start চাপলেই পৃথিবীর যেকোনো জায়গার নতুন কারো সঙ্গে কথা বলতে পারবেন। কোনো account নেই, profile নেই, আর আপনার message আমাদের server-এ কখনো জমা থাকে না।',p1:'✍️ আগে লেখা chat, sign-up লাগবে না',p2:'📞 Audio / video call শুধু দুজনেই রাজি হলে',p3:'🎮 Chat-এর ভেতরেই games',p4:'⏭️ যখন খুশি Skip করুন',nickname:'আপনার nickname (ঐচ্ছিক)',country:'আপনার দেশ (ধরা না পড়লে)',whoChat:'কাদের সঙ্গে chat করতে চান? (ঐচ্ছিক)',upazila:'উপজেলা (ঐচ্ছিক)',areaNote:'Default-এ সারা বিশ্বের যে কারো সঙ্গে chat হবে। জেলা/উপজেলা বাছলে আগে কাছের মানুষ খুঁজবে, না পেলে কিছুক্ষণ পর সবার সঙ্গে মিলিয়ে দেবে। জেলা/উপজেলা বাছলেই শুধু সেটা অপরজন দেখতে পাবে।',age:'আমার বয়স ১৮ বা তার বেশি এবং আমি ভদ্র আচরণ করব ও ব্যক্তিগত তথ্য গোপন রাখব।',start:'▶ Chat শুরু করুন',warn:'শুধু প্রাপ্তবয়স্কদের জন্য (১৮+)। অপরিচিত কাউকে কখনো আপনার phone number, ঠিকানা, password বা টাকার তথ্য দেবেন না।',faq:'প্রশ্ন',notStored:'🔒 Server-এ জমা থাকে না',typing:'অপরজন লিখছেন…',invitePlay:'খেলতে ডাকুন',skip:'Skip',say:'কিছু লিখুন…',friends:'বন্ধু',friendsNote:'যাদের সঙ্গে দুজনেই যোগাযোগ রাখতে চেয়েছেন। শুধু এই browser-এই থাকে — account লাগে না।',history:'ইতিহাস',historyNote:'এই browser-এ আপনার সাম্প্রতিক chat (৭ দিন)। আমাদের server-এ কখনো নয়।',clearHistory:'ইতিহাস মুছুন',settings:'Chat সেটিংস',settingsNote:'কাদের সঙ্গে দেখা হবে আর আপনার দেশ পরের chat থেকে কার্যকর হবে। এই chat-টা এমনই থাকবে।',whoMeet:'কাদের সঙ্গে দেখা হবে',showCountry:'আমার দেশ দেখান',showCountryNote:'যাদের সঙ্গে দেখা হবে তারা আপনার দেশ দেখবে, এর বেশি কিছু নয়।',passport:'Passport',saveHistory:'ইতিহাসে chat রাখুন',saveHistoryNote:'আপনার chat এই browser-এ ৭ দিন থাকে, আমাদের server-এ কখনো নয়।',device:'এই device',sounds:'শব্দ',soundsNote:'কাউকে পেলে বা কেউ লিখলে শব্দ হবে।',dark:'Dark mode',darkNote:'গাঢ় page-এ হালকা লেখা।',backChat:'💬 Chat-এ ফিরুন',footer:'HelloStranger — ভদ্র থাকুন, নিরাপদ থাকুন। শুধু প্রাপ্তবয়স্ক (১৮+)।',mute:'🎙️ Mute',unmute:'🔇 Unmute',camOff:'📷 Camera বন্ধ',camOn:'📷 Camera চালু',endCall:'Call শেষ করুন',wholeWorld:'🌍 সারা বিশ্ব / Whole world (default)',anyUpazila:'সব উপজেলা / Any upazila',anyone:'যে কেউ, যেকোনো জায়গায়',only:'শুধু',finding:'কাউকে খুঁজছি…',waiting:'অপরিচিত কারো জন্য অপেক্ষা…',looking:'অপরিচিত কাউকে খুঁজছি… এখনো কেউ online না থাকলে একটু থাকুন, অথবা share বাটন ↗ দিয়ে বন্ধুকে ডাকুন',matched:'আপনি {where}-এর সঙ্গে chat করছেন। হ্যালো বলুন!\nভদ্র থাকুন, ব্যক্তিগত তথ্য নিজের কাছে রাখুন।\nMessage শুধু পৌঁছে দেওয়া হয়, আমাদের server-এ কখনো জমা থাকে না।',left:'অপরজন চলে গেছেন',leftMsg:'অপরজন চলে গেছেন। নতুন কারো জন্য Skip চাপুন।',reported:'Report করা হয়েছে। তাঁর সঙ্গে আর মিলিয়ে দেওয়া হবে না। নতুন কারো জন্য Skip চাপুন।',blocked:'Block করা হয়েছে। তাঁর সঙ্গে আর মিলিয়ে দেওয়া হবে না। নতুন কারো জন্য Skip চাপুন।',keepSent:'🤝 যোগাযোগ রাখার অনুরোধ পাঠানো হয়েছে। তিনিও রাজি হলে বন্ধু তালিকায় থাকবে।',keepTheirs:'🤝 তিনি যোগাযোগ রাখতে চান। আপনিও রাজি হলে 🤝 চাপুন।',keepBoth:'🤝 দুজনেই যোগাযোগ রাখতে চেয়েছেন। বন্ধু তালিকায় রাখা হয়েছে (শুধু এই browser-এ)।',accept:'রাজি',decline:'রাজি নই',cancel:'বাতিল',report:'Report',blockOnly:'শুধু Block',reportQ:'এই ব্যক্তিকে report করবেন?<br>তাঁর সঙ্গে আর মিলিয়ে দেওয়া হবে না।',gameInvite:'🎮 তিনি আপনাকে <b>{game}</b> খেলতে ডেকেছেন।',gameDeclined:'তিনি খেলতে রাজি হননি।',gameEnded:'খেলা শেষ।',gameStarted:'🎮 {game} শুরু হয়েছে।',invited:'🎮 তাঁকে {game} খেলতে ডাকা হয়েছে…',waitMatch:'আগে কারো সঙ্গে মিলিয়ে দেওয়া পর্যন্ত অপেক্ষা করুন।',callReq:'{kind} call-এর অনুরোধ।<br>শুধু কথা বলতে চাইলে রাজি হোন।',audio:'📞 Audio',video:'🎥 Video',callRequested:'{kind} call-এর অনুরোধ পাঠানো হয়েছে। তিনি রাজি হওয়ার অপেক্ষা…',callDeclined:'Call-এ রাজি হননি। Chat চালিয়ে যেতে পারেন।',callEnded:'Call শেষ। আবার chat-এ।',noMedia:'Camera/microphone-এর অনুমতি দেওয়া হয়নি, তাই call শুরু করা যাচ্ছে না।',connecting:'{kind} call যোগ হচ্ছে…',connected:'{kind} call যোগ হয়েছে',connLost:'Connection হারিয়ে গেছে। আবার চেষ্টা করতে Skip চাপুন।',couldNot:'যোগ করা যায়নি। Internet দেখে Skip চাপুন।',ageAlert:'দয়া করে নিশ্চিত করুন আপনার বয়স ১৮ বা তার বেশি।',linkCopied:'Link copy হয়েছে। বন্ধুকে পাঠান!',online:'online',somewhere:'🌍 কোথাও',passportCount:'যে দেশের মানুষের সঙ্গে দেখা হয়েছে: {n}',noFriends:'এখনো বন্ধু নেই। কারো সঙ্গে chat করে দুজনেই 🤝 চাপুন।',noHistory:'এখনো রাখা chat নেই।',quitGame:'খেলা ছাড়ুন',yourTurn:'আপনার পালা',theirTurn:'তাঁর পালা',youAre:'আপনি',pickOne:'একটা বাছুন',chooseOne:'একটা বেছে নিন',waitingThem:'তাঁর জন্য অপেক্ষা…',draw:'ড্র!',youWin:'আপনি জিতেছেন! 🎉',theyWin:'তিনি জিতেছেন।',matchedChoice:'🎮 মিলে গেছে! একই পছন্দ।',diffChoice:'🎮 আলাদা পছন্দ — জিজ্ঞেস করুন কেন!'}
+};
+let lang = settings.lang || ((navigator.language || '').toLowerCase().startsWith('bn') ? 'bn' : 'en');
+function t(key, vars) {
+  let s = (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key;
+  if (vars) for (const k in vars) s = s.replace('{' + k + '}', vars[k]);
+  return s;
+}
+function applyLang() {
+  document.documentElement.lang = lang === 'bn' ? 'bn' : 'en';
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
+  const sel = $('langSelect'); if (sel) sel.value = lang;
+  fillCountries(); renderSettings();
+}
+
 let blocked = store.get('blocked', []);
 let friends = store.get('friends', []);
 let history = store.get('history', []).filter(h => Date.now() - h.at < 7 * 24 * 3600 * 1000);
@@ -43,8 +62,27 @@ document.querySelectorAll('.tab').forEach(t => t.onclick = () => show(t.dataset.
 function fillCountries() {
   $('countrySelect').innerHTML = COUNTRIES.map(([c, n]) => `<option value="${c}">${flag(c)} ${n}</option>`).join('');
   $('countrySelect').value = settings.country;
-  $('meetSelect').innerHTML = '<option value="anyone">Anyone, anywhere</option>' + COUNTRIES.map(([c, n]) => `<option value="${c}">${flag(c)} ${n} only</option>`).join('');
+  $('meetSelect').innerHTML = '<option value="anyone">' + t('anyone') + '</option>' + COUNTRIES.map(([c, n]) => `<option value="${c}">${flag(c)} ${n} ${t('only')}</option>`).join('');
   $('nickname').value = settings.nickname || '';
+  fillAreas();
+}
+/* Bangladesh district/upazila (optional local preference).
+   Default '' = whole world. Data: bd-areas.js (64 districts). */
+function fillAreas() {
+  const areas = (typeof BD_AREAS !== 'undefined') ? BD_AREAS : [];
+  $('districtSelect').innerHTML = '<option value="">' + t('wholeWorld') + '</option>' +
+    areas.map(([bn, en]) => `<option value="${bn}">${bn} (${en})</option>`).join('');
+  $('districtSelect').value = settings.district || '';
+  fillUpazilas();
+}
+function fillUpazilas() {
+  const areas = (typeof BD_AREAS !== 'undefined') ? BD_AREAS : [];
+  const d = areas.find(a => a[0] === settings.district);
+  $('upazilaField').hidden = !d;
+  $('upazilaSelect').innerHTML = '<option value="">' + t('anyUpazila') + '</option>' +
+    (d ? d[2].map(([bn, en]) => `<option value="${bn}">${bn} (${en})</option>`).join('') : '');
+  $('upazilaSelect').value = d ? (settings.upazila || '') : '';
+  if (!d) settings.upazila = '';
 }
 function applyTheme() { document.body.classList.toggle('light', !settings.darkMode); }
 
@@ -67,7 +105,7 @@ function connect() {
     ws.onopen = () => resolve();
     ws.onerror = reject;
     ws.onmessage = ev => { try { onServer(JSON.parse(ev.data)); } catch {} };
-    ws.onclose = () => { if (peer) sysMsg('Connection lost. Press Skip to try again.'); };
+    ws.onclose = () => { if (peer) sysMsg(t('connLost')); };
     setInterval(() => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'ping' })); }, 25000);
   });
 }
@@ -77,9 +115,9 @@ async function findStranger() {
   await connect();
   peer = null; chatLog = []; keepMine = keepTheirs = false; endCallLocal(false);
   $('messages').innerHTML = ''; $('gameBox').hidden = true; $('gameMenu').hidden = true;
-  $('peerTitle').textContent = 'Finding someone…'; setChatEnabled(false);
-  sysMsg('Looking for a stranger… If nobody is online yet, stay a moment or invite a friend with the share button ↗');
-  sendWs({ type: 'find', nickname: settings.nickname, country: settings.country, showCountry: settings.showCountry, meet: settings.meet, blocked });
+  $('peerTitle').textContent = t('finding'); setChatEnabled(false);
+  sysMsg(t('looking'));
+  sendWs({ type: 'find', nickname: settings.nickname, country: settings.country, showCountry: settings.showCountry, meet: settings.meet, blocked, district: settings.district || '', upazila: settings.upazila || '' });
 }
 
 function saveChatToHistory() {
@@ -91,21 +129,22 @@ function maybeFriend() {
   if (keepMine && keepTheirs && peer && !friends.some(f => f.peerId === peer.peerId)) {
     friends.unshift({ peerId: peer.peerId, nickname: peer.nickname || 'Stranger', country: peer.country || '', at: Date.now() });
     store.set('friends', friends);
-    sysMsg('🤝 You both chose Keep in touch. Saved in Friends (this browser only).');
+    sysMsg(t('keepBoth'));
   }
 }
 
 function onServer(msg) {
-  if (msg.online) $('onlineCount').textContent = msg.online + ' online';
+  if (msg.online) $('onlineCount').textContent = msg.online + ' ' + t('online');
   switch (msg.type) {
     case 'hello': myId = msg.id; detectedCountry = msg.detectedCountry || ''; if (detectedCountry) { settings.country = detectedCountry; $('countrySelect').value = detectedCountry; } break;
-    case 'waiting': $('peerTitle').textContent = 'Waiting for a stranger…'; break;
+    case 'waiting': $('peerTitle').textContent = t('waiting'); break;
     case 'matched': {
       peer = msg; chatLog = []; keepMine = keepTheirs = false;
-      const where = msg.country ? `${flag(msg.country)} ${countryName(msg.country)}` : '🌍 Somewhere';
-      $('peerTitle').textContent = `${where} · ${msg.nickname || 'Stranger'}`;
+      const where = msg.country ? `${flag(msg.country)} ${countryName(msg.country)}` : t('somewhere');
+      const area = msg.district ? ` · 📍 ${msg.upazila ? msg.upazila + ', ' : ''}${msg.district}` : '';
+      $('peerTitle').textContent = `${where}${area} · ${msg.nickname || 'Stranger'}`;
       $('messages').innerHTML = '';
-      sysMsg(`You're chatting with ${where}. Say hi!\nBe kind, and keep personal details to yourself.\nMessages are relayed only and never saved on our server.`);
+      sysMsg(t('matched', { where }));
       setChatEnabled(true); beep();
       if (msg.country && !passport.includes(msg.country)) { passport.push(msg.country); store.set('passport', passport); }
       $('msgInput').focus();
@@ -113,27 +152,27 @@ function onServer(msg) {
     }
     case 'chat': bubble(msg.text, false); beep(); break;
     case 'typing': $('typing').hidden = !msg.typing; break;
-    case 'partner_left': saveChatToHistory(); endCallLocal(false); peer = null; setChatEnabled(false); $('peerTitle').textContent = 'Stranger left'; sysMsg('The stranger left. Press Skip to meet someone new.'); break;
-    case 'reported': sysMsg('Reported. You will not be matched with them again. Press Skip for someone new.'); break;
-    case 'blocked': sysMsg('Blocked. You will not be matched with them again. Press Skip for someone new.'); break;
-    case 'keep_in_touch': keepTheirs = true; sysMsg('🤝 They want to keep in touch. Tap 🤝 if you agree too.'); maybeFriend(); break;
-    case 'game_invite': showModal(`🎮 They invited you to play <b>${gameName(msg.game)}</b>.`, [
-      ['Accept', () => { sendWs({ type: 'game_accept', game: msg.game }); startGame(msg.game, false); }],
-      ['Decline', () => sendWs({ type: 'game_decline', game: msg.game })]]); break;
+    case 'partner_left': saveChatToHistory(); endCallLocal(false); peer = null; setChatEnabled(false); $('peerTitle').textContent = t('left'); sysMsg(t('leftMsg')); break;
+    case 'reported': sysMsg(t('reported')); break;
+    case 'blocked': sysMsg(t('blocked')); break;
+    case 'keep_in_touch': keepTheirs = true; sysMsg(t('keepTheirs')); maybeFriend(); break;
+    case 'game_invite': showModal(t('gameInvite', { game: gameName(msg.game) }), [
+       [t('accept'), () => { sendWs({ type: 'game_accept', game: msg.game }); startGame(msg.game, false); }],
+       [t('decline'), () => sendWs({ type: 'game_decline', game: msg.game })]]); break;
     case 'game_accept': startGame(msg.game, true); break;
-    case 'game_decline': sysMsg('They declined the game.'); break;
+    case 'game_decline': sysMsg(t('gameDeclined')); break;
     case 'game_move': onGameMove(msg.game, msg.move); break;
-    case 'game_end': $('gameBox').hidden = true; sysMsg('Game ended.'); break;
+    case 'game_end': $('gameBox').hidden = true; sysMsg(t('gameEnded')); break;
     case 'call_request': {
       pendingCallKind = msg.kind;
-      showModal(`${msg.kind === 'video' ? '🎥 Video' : '📞 Audio'} call request.<br>Only accept if you want to talk.`, [
-        ['Accept', async () => { callKind = pendingCallKind; sendWs({ type: 'call_accept', kind: callKind }); await startPeer(false); }],
-        ['Decline', () => sendWs({ type: 'call_decline' })]]);
+      showModal(t('callReq', { kind: t(msg.kind === 'video' ? 'video' : 'audio') }), [
+         [t('accept'), async () => { callKind = pendingCallKind; sendWs({ type: 'call_accept', kind: callKind }); await startPeer(false); }],
+         [t('decline'), () => sendWs({ type: 'call_decline' })]]);
       beep(); break;
     }
     case 'call_accept': callKind = msg.kind; startPeer(true); break;
-    case 'call_decline': sysMsg('Call declined. You can keep chatting.'); $('callBox').hidden = true; break;
-    case 'call_end': endCallLocal(false); sysMsg('Call ended. Back to chat.'); break;
+    case 'call_decline': sysMsg(t('callDeclined')); $('callBox').hidden = true; break;
+    case 'call_end': endCallLocal(false); sysMsg(t('callEnded')); break;
     case 'signal': onSignal(msg.data); break;
     case 'system': sysMsg(msg.text); break;
   }
@@ -154,15 +193,15 @@ async function getMedia(kind) {
 async function startPeer(isCaller) {
   try {
     localStream = await getMedia(callKind);
-  } catch { sysMsg('Camera/microphone permission was not given, so the call cannot start.'); sendWs({ type: 'call_end' }); return; }
+  } catch { sysMsg(t('noMedia')); sendWs({ type: 'call_end' }); return; }
   $('callBox').hidden = false;
   $('localVideo').srcObject = localStream;
   $('localVideo').style.display = callKind === 'video' ? 'block' : 'none';
   $('remoteVideo').style.display = callKind === 'video' ? 'block' : 'none';
-  $('callStatus').textContent = (callKind === 'video' ? '🎥 Video' : '📞 Audio') + ' call connecting…';
+  $('callStatus').textContent = t('connecting', { kind: t(callKind === 'video' ? 'video' : 'audio') });
   pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
   localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
-  pc.ontrack = ev => { $('remoteVideo').srcObject = ev.streams[0]; $('callStatus').textContent = (callKind === 'video' ? '🎥 Video' : '📞 Audio') + ' call connected'; inCall = true; };
+  pc.ontrack = ev => { $('remoteVideo').srcObject = ev.streams[0]; $('callStatus').textContent = t('connected', { kind: t(callKind === 'video' ? 'video' : 'audio') }); inCall = true; };
   pc.onicecandidate = ev => { if (ev.candidate) sendWs({ type: 'signal', data: { candidate: ev.candidate } }); };
   pc.onconnectionstatechange = () => { if (['failed', 'disconnected', 'closed'].includes(pc.connectionState) && inCall) { sysMsg('Call connection ended.'); endCallLocal(false); } };
   if (isCaller) {
@@ -204,7 +243,7 @@ const TOT = [['Morning', 'Night'], ['City', 'Village'], ['Book', 'Movie'], ['Rai
 function startGame(kind, iAmHost) {
   game = { kind, host: iAmHost, board: Array(9).fill(''), myMark: iAmHost ? 'X' : 'O', turn: iAmHost, myPick: null, theirPick: null, round: 0 };
   renderGame();
-  sysMsg(`🎮 ${gameName(kind)} started.`);
+  sysMsg(t('gameStarted', { game: gameName(kind) }));
 }
 function renderGame() {
   const box = $('gameBox'); box.hidden = false;
@@ -212,7 +251,7 @@ function renderGame() {
   if (game.kind === 'ttt') {
     box.innerHTML = `<b>Tic-tac-toe</b><div class="small">You are ${game.myMark}. ${game.turn ? 'Your turn' : 'Their turn'}</div>
       <div class="ttt">${game.board.map((c, i) => `<button data-i="${i}">${c}</button>`).join('')}</div>
-      <button class="ghost" id="quitGame">Quit game</button>`;
+      <button class="ghost" id="quitGame">${t('quitGame')}</button>`;
     box.querySelectorAll('.ttt button').forEach(b => b.onclick = () => {
       const i = +b.dataset.i;
       if (!game.turn || game.board[i]) return;
@@ -223,20 +262,20 @@ function renderGame() {
   } else if (game.kind === 'rps') {
     box.innerHTML = `<b>Rock paper scissors</b><div class="small">${game.myPick ? 'Waiting for them…' : 'Pick one'}</div>
       <div class="choices">${[['rock', '✊ Rock'], ['paper', '✋ Paper'], ['scissors', '✌️ Scissors']].map(([v, l]) => `<button data-v="${v}">${l}</button>`).join('')}</div>
-      <button class="ghost" id="quitGame">Quit game</button>`;
+      <button class="ghost" id="quitGame">${t('quitGame')}</button>`;
     box.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { if (game.myPick) return; game.myPick = b.dataset.v; sendWs({ type: 'game_move', game: 'rps', move: { pick: game.myPick } }); renderGame(); checkRps(); });
   } else {
     const list = game.kind === 'wyr' ? WYR : TOT;
     const q = list[game.round % list.length];
     box.innerHTML = `<b>${gameName(game.kind)}</b><div class="small">${game.myPick ? 'Waiting for them…' : 'Choose one'}</div>
       <div class="choices"><button data-v="0">${q[0]}</button><button data-v="1">${q[1]}</button></div>
-      <button class="ghost" id="quitGame">Quit game</button>`;
+      <button class="ghost" id="quitGame">${t('quitGame')}</button>`;
     box.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { if (game.myPick !== null && game.myPick !== undefined && game.picked) return; game.myPick = +b.dataset.v; game.picked = true; sendWs({ type: 'game_move', game: game.kind, move: { pick: game.myPick, round: game.round } }); renderGame(); checkChoice(); });
   }
   const q = $('quitGame'); if (q) q.onclick = () => { sendWs({ type: 'game_end', game: game.kind }); game = null; box.hidden = true; };
 }
 function winner(b) { const lines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]]; for (const [a,c,d] of lines) if (b[a] && b[a] === b[c] && b[a] === b[d]) return b[a]; return b.every(x => x) ? 'draw' : null; }
-function checkTtt() { const w = winner(game.board); if (w) { sysMsg(w === 'draw' ? '🎮 Tic-tac-toe: draw!' : `🎮 Tic-tac-toe: ${w === game.myMark ? 'You win! 🎉' : 'They win.'}`); } }
+function checkTtt() { const w = winner(game.board); if (w) { sysMsg('🎮 Tic-tac-toe: ' + (w === 'draw' ? t('draw') : (w === game.myMark ? t('youWin') : t('theyWin')))); } }
 function checkRps() {
   if (!game.myPick || !game.theirPick) return;
   const beats = { rock: 'scissors', paper: 'rock', scissors: 'paper' };
@@ -245,7 +284,7 @@ function checkRps() {
 }
 function checkChoice() {
   if (!game.picked || game.theirPick === null || game.theirPick === undefined) return;
-  sysMsg(game.myPick === game.theirPick ? '🎮 You matched! Same choice.' : '🎮 Different choices — ask them why!');
+  sysMsg(game.myPick === game.theirPick ? t('matchedChoice') : t('diffChoice'));
   game.round++; game.myPick = null; game.theirPick = null; game.picked = false; renderGame();
 }
 function onGameMove(kind, move) {
@@ -257,10 +296,10 @@ function onGameMove(kind, move) {
 
 /* ---------- lists ---------- */
 function renderFriends() {
-  $('friendsList').innerHTML = friends.length ? friends.map(f => `<div class="listitem">${flag(f.country)} <b>${escapeHtml(f.nickname)}</b> · ${countryName(f.country)}<div class="small">Kept in touch ${new Date(f.at).toLocaleDateString()}</div></div>`).join('') : '<p class="small">No friends yet. Chat with someone and both tap 🤝.</p>';
+  $('friendsList').innerHTML = friends.length ? friends.map(f => `<div class="listitem">${flag(f.country)} <b>${escapeHtml(f.nickname)}</b> · ${countryName(f.country)}<div class="small">Kept in touch ${new Date(f.at).toLocaleDateString()}</div></div>`).join('') : '<p class="small">' + t('noFriends') + '</p>';
 }
 function renderHistory() {
-  $('historyList').innerHTML = history.length ? history.map(h => `<div class="listitem">${flag(h.country)} <b>${escapeHtml(h.nickname)}</b> · ${new Date(h.at).toLocaleString()}<div class="small">${h.messages.slice(-3).map(m => escapeHtml((m.from === 'me' ? 'You: ' : 'Them: ') + m.text)).join('<br>')}</div></div>`).join('') : '<p class="small">No saved chats yet.</p>';
+  $('historyList').innerHTML = history.length ? history.map(h => `<div class="listitem">${flag(h.country)} <b>${escapeHtml(h.nickname)}</b> · ${new Date(h.at).toLocaleString()}<div class="small">${h.messages.slice(-3).map(m => escapeHtml((m.from === 'me' ? 'You: ' : 'Them: ') + m.text)).join('<br>')}</div></div>`).join('') : '<p class="small">' + t('noHistory') + '</p>';
 }
 function renderSettings() {
   $('meetSelect').value = settings.meet;
@@ -268,18 +307,20 @@ function renderSettings() {
   $('saveHistory').checked = settings.saveHistory;
   $('sounds').checked = settings.sounds;
   $('darkMode').checked = settings.darkMode;
-  $('passport').textContent = `Countries you have met: ${passport.length} ${passport.map(flag).join(' ')}`;
+  $('passport').textContent = t('passportCount', { n: passport.length }) + ' ' + passport.map(flag).join(' ');
 }
 const escapeHtml = s => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 /* ---------- wiring ---------- */
 $('startBtn').onclick = async () => {
-  if (!$('ageCheck').checked) { alert('Please confirm you are 18 or older.'); return; }
+  if (!$('ageCheck').checked) { alert(t('ageAlert')); return; }
   settings.nickname = $('nickname').value.trim();
   settings.country = $('countrySelect').value;
+  settings.district = $('districtSelect').value;
+  settings.upazila = settings.district ? $('upazilaSelect').value : '';
   saveSettings();
   show('chat');
-  try { await findStranger(); } catch { sysMsg('Could not connect. Check your internet and press Skip.'); }
+  try { await findStranger(); } catch { sysMsg(t('couldNot')); }
 };
 $('composer').onsubmit = e => {
   e.preventDefault();
@@ -294,34 +335,37 @@ $('backBtn').onclick = () => { saveChatToHistory(); endCallLocal(true); sendWs({
 $('gameBtn').onclick = () => { $('gameMenu').hidden = !$('gameMenu').hidden; };
 document.querySelectorAll('#gameMenu button').forEach(b => b.onclick = () => {
   $('gameMenu').hidden = true;
-  if (!peer) { sysMsg('Wait until you are matched with someone.'); return; }
+  if (!peer) { sysMsg(t('waitMatch')); return; }
   sendWs({ type: 'game_invite', game: b.dataset.game });
-  sysMsg(`🎮 Invited them to play ${gameName(b.dataset.game)}…`);
+  sysMsg(t('invited', { game: gameName(b.dataset.game) }));
 });
-$('audioBtn').onclick = () => { if (peer) { sendWs({ type: 'call_request', kind: 'audio' }); sysMsg('📞 Audio call requested. Waiting for them to accept…'); } };
-$('videoBtn').onclick = () => { if (peer) { sendWs({ type: 'call_request', kind: 'video' }); sysMsg('🎥 Video call requested. Waiting for them to accept…'); } };
-$('endCallBtn').onclick = () => { endCallLocal(true); sysMsg('Call ended. Back to chat.'); };
-$('muteBtn').onclick = () => { if (localStream) { const t = localStream.getAudioTracks()[0]; if (t) { t.enabled = !t.enabled; $('muteBtn').textContent = t.enabled ? '🎙️ Mute' : '🔇 Unmute'; } } };
-$('camBtn').onclick = () => { if (localStream) { const t = localStream.getVideoTracks()[0]; if (t) { t.enabled = !t.enabled; $('camBtn').textContent = t.enabled ? '📷 Camera off' : '📷 Camera on'; } } };
-$('keepBtn').onclick = () => { keepMine = true; sendWs({ type: 'keep_in_touch' }); sysMsg('🤝 Keep-in-touch sent. If they agree too, they will be saved in Friends.'); maybeFriend(); };
+$('audioBtn').onclick = () => { if (peer) { sendWs({ type: 'call_request', kind: 'audio' }); sysMsg(t('callRequested', { kind: t('audio') })); } };
+$('videoBtn').onclick = () => { if (peer) { sendWs({ type: 'call_request', kind: 'video' }); sysMsg(t('callRequested', { kind: t('video') })); } };
+$('endCallBtn').onclick = () => { endCallLocal(true); sysMsg(t('callEnded')); };
+$('muteBtn').onclick = () => { if (localStream) { const t = localStream.getAudioTracks()[0]; if (t) { t.enabled = !t.enabled; $('muteBtn').textContent = t.enabled ? t('mute') : t('unmute'); } } };
+$('camBtn').onclick = () => { if (localStream) { const t = localStream.getVideoTracks()[0]; if (t) { t.enabled = !t.enabled; $('camBtn').textContent = t.enabled ? t('camOff') : t('camOn'); } } };
+$('keepBtn').onclick = () => { keepMine = true; sendWs({ type: 'keep_in_touch' }); sysMsg(t('keepSent')); maybeFriend(); };
 $('reportBtn').onclick = () => {
   if (!peer) return;
-  showModal('Report this person?<br>You will not be matched with them again.', [
-    ['Report', () => { blocked.push(peer.peerId); store.set('blocked', blocked); saveChatToHistory(); endCallLocal(true); sendWs({ type: 'report' }); peer = null; setChatEnabled(false); }],
-    ['Block only', () => { blocked.push(peer.peerId); store.set('blocked', blocked); saveChatToHistory(); endCallLocal(true); sendWs({ type: 'block' }); peer = null; setChatEnabled(false); }],
-    ['Cancel', null]]);
+  showModal(t('reportQ'), [
+     [t('report'), () => { blocked.push(peer.peerId); store.set('blocked', blocked); saveChatToHistory(); endCallLocal(true); sendWs({ type: 'report' }); peer = null; setChatEnabled(false); }],
+     [t('blockOnly'), () => { blocked.push(peer.peerId); store.set('blocked', blocked); saveChatToHistory(); endCallLocal(true); sendWs({ type: 'block' }); peer = null; setChatEnabled(false); }],
+     [t('cancel'), null]]);
 };
 $('shareBtn').onclick = async () => {
   const data = { title: 'HelloStranger', text: 'Chat with a random stranger. No sign-up!', url: location.href };
-  try { if (navigator.share) await navigator.share(data); else { await navigator.clipboard.writeText(location.href); alert('Link copied. Send it to a friend!'); } } catch {}
+  try { if (navigator.share) await navigator.share(data); else { await navigator.clipboard.writeText(location.href); alert(t('linkCopied')); } } catch {}
 };
 $('clearHistory').onclick = () => { history = []; store.set('history', history); renderHistory(); };
 $('backToChat').onclick = () => show(peer ? 'chat' : 'home');
+$('districtSelect').onchange = e => { settings.district = e.target.value; settings.upazila = ''; saveSettings(); fillUpazilas(); };
+$('upazilaSelect').onchange = e => { settings.upazila = e.target.value; saveSettings(); };
 $('meetSelect').onchange = e => { settings.meet = e.target.value; saveSettings(); };
 $('showCountry').onchange = e => { settings.showCountry = e.target.checked; saveSettings(); };
 $('saveHistory').onchange = e => { settings.saveHistory = e.target.checked; saveSettings(); };
 $('sounds').onchange = e => { settings.sounds = e.target.checked; saveSettings(); };
 $('darkMode').onchange = e => { settings.darkMode = e.target.checked; saveSettings(); applyTheme(); };
 
-fillCountries(); applyTheme(); show('home');
+applyLang(); applyTheme(); show('home');
+$('langSelect').onchange = e => { lang = e.target.value; settings.lang = lang; saveSettings(); applyLang(); };
 connect().catch(() => {});
