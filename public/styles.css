@@ -98,6 +98,13 @@ html.lang-chosen #langSplash{display:none!important}
 .modeRow{display:flex;gap:10px;margin-top:8px}
 .modeBtn{flex:1;padding:16px 10px;border-radius:16px;border:2px solid var(--border);background:var(--card);color:var(--text);font-size:17px;font-weight:800;cursor:pointer;transition:.15s}
 .modeBtn.active{border-color:var(--accent);background:var(--card2);box-shadow:0 10px 26px #ffb02033;transform:translateY(-1px)}
+/* text-first priority: text is the clear default, voice is secondary */
+.modeChoice{align-items:stretch}
+.modeBtn small{display:block;margin-top:4px;font-size:12px;font-weight:700;color:var(--muted)}
+.modePrimary{flex:1.9;padding:20px 12px;font-size:20px}
+.modePrimary small{font-size:13px}
+.modeSecondary{flex:1;padding:12px 8px;font-size:14px;opacity:.85}
+.campusTextFirst{display:inline-block;background:#ffb02026;border:1px solid var(--accent);border-radius:999px;padding:8px 14px;font-weight:800;font-size:14px;line-height:1.45;margin:6px 0}
 .voiceCard{background:var(--card);border:1px solid var(--border);border-radius:26px;padding:28px 20px;text-align:center;box-shadow:0 18px 44px #0004;margin-top:8px}
 .voiceCard.dark{background:linear-gradient(170deg,#221a13,#171310);color:#fff7ec}
 .pulseWrap{position:relative;width:170px;height:170px;margin:10px auto 18px;display:grid;place-items:center}

@@ -55,6 +55,7 @@
       <div class="campusBadge" data-i18n="campusBadge">🎓 Campus mode</div>
       <h2 class="campusTitle">শ্রীপুর সরকারি কলেজ</h2>
       <p class="campusSub" data-i18n="campusSub">Sreepur Government College students — chat anonymously with your own campus.</p>
+      <p class="campusTextFirst" data-i18n="campusTextFirst">💬 Text chat first — easy for everyone. Voice/video call inside only if both agree.</p>
       <p class="small" data-i18n="campusNote">A student initiative, not an official college service. Anyone can tap in — there is no student verification, so keep personal details private.</p>
       <button type="button" id="campusToggleBtn" class="primary big" data-i18n="campusEnter">🎓 Enter campus mode</button>
       <div id="campusOptions" hidden>
@@ -101,11 +102,11 @@
       <button type="button" id="openChromeBtn" class="ghost" data-i18n="openChrome">Open in Chrome</button>
     </div>
     <div class="field"><span data-i18n="modeLabel">How do you want to chat?</span>
-      <div class="modeRow" role="group" aria-label="Chat mode">
-        <button type="button" id="modeTextBtn" class="modeBtn" data-i18n="modeText">💬 Text chat</button>
-        <button type="button" id="modeVoiceBtn" class="modeBtn" data-i18n="modeVoice">🎙️ Voice chat</button>
+      <div class="modeRow modeChoice" role="group" aria-label="Chat mode">
+        <button type="button" id="modeTextBtn" class="modeBtn modePrimary"><span data-i18n="modeText">💬 Text chat</span><small data-i18n="modeTextSub">Default · easy for everyone</small></button>
+        <button type="button" id="modeVoiceBtn" class="modeBtn modeSecondary"><span data-i18n="modeVoice">🎙️ Voice chat</span><small data-i18n="modeVoiceSub">Only if you want</small></button>
       </div>
-      <p class="small" id="modeNote" data-i18n="modeNoteText">Text first. Call only if both of you agree.</p>
+      <p class="small" id="modeNote" data-i18n="modeNoteText">Everyone starts with text chat. Inside, voice/video call buttons are there — a call starts only if the other side accepts.</p>
     </div>
     <label class="row speedRow"><span><span data-i18n="speedLabel">⏱️ Speed আড্ডা (5 minutes)</span><small data-i18n="speedNote">If both of you turn this on, the chat runs for 5 minutes, then you can extend or move to the next person.</small></span>
       <input type="checkbox" id="speedToggle" class="switch"></label>
