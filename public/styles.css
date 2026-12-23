@@ -75,3 +75,20 @@ h1{background:linear-gradient(92deg,var(--text),var(--accent));-webkit-backgroun
 .bubble{box-shadow:0 4px 14px #0003}
 .card,.faq details,.listitem{box-shadow:0 6px 20px #0002}
 .iconbtn{transition:transform .15s}.iconbtn:hover{transform:scale(1.07)}
+/* AI friend banner + badge */
+#aiBanner{position:fixed;left:12px;right:12px;bottom:76px;max-width:736px;margin:0 auto;background:var(--card);border:1px solid var(--accent);border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:12px;z-index:6;box-shadow:0 16px 40px #0008;font-weight:700;line-height:1.4}
+#aiBanner span{flex:1}
+#aiBanner button{flex:none;padding:10px 14px}
+.ai-badge{background:var(--accent);color:#241a05;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:800;vertical-align:middle}
+/* first-visit language splash */
+html.lang-chosen #langSplash{display:none!important}
+#langSplash{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:20px;background:radial-gradient(800px 480px at 85% -10%,#ffb02055,transparent 60%),radial-gradient(640px 420px at -10% 110%,#f6c6d844,transparent 55%),var(--bg)}
+.splash-card{width:min(420px,100%);text-align:center;background:color-mix(in srgb,var(--card) 88%,transparent);border:1px solid var(--border);border-radius:28px;padding:34px 26px 26px;box-shadow:0 24px 60px #0007;backdrop-filter:blur(12px);animation:splashIn .45s ease both}
+@keyframes splashIn{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:none}}
+.splash-logo{display:inline-grid;place-items:center;width:72px;height:72px;border-radius:50%;background:linear-gradient(135deg,var(--accent),#ff8a3d);color:#241a05;font-size:38px;font-weight:900;box-shadow:0 12px 32px #ffb02055}
+.splash-brand{font-size:32px;font-weight:900;margin:14px 0 4px;background:linear-gradient(92deg,var(--text),var(--accent));-webkit-background-clip:text;background-clip:text;color:transparent}
+.splash-sub{color:var(--muted);font-size:19px;font-weight:700;line-height:1.55;margin:8px 0 22px}
+.splash-sub span{font-size:16px;font-weight:600}
+.splash-btn{display:block;width:100%;padding:19px;margin:12px 0;border-radius:18px;border:1px solid var(--border);background:var(--card2);color:var(--text);font-size:24px;font-weight:900;cursor:pointer;transition:transform .15s,border-color .15s,box-shadow .15s}
+.splash-btn:hover,.splash-btn:active{transform:translateY(-2px) scale(1.01);border-color:var(--accent);box-shadow:0 14px 34px #ffb02044}
+.splash-note{color:var(--muted);font-size:13px;margin:14px 0 0}

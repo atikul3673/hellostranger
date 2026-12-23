@@ -10,8 +10,19 @@
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%23ffb020'/%3E%3Ctext x='50' y='66' font-size='52' text-anchor='middle' font-family='Arial' font-weight='bold'%3EH%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
+<script>try{var _s=JSON.parse(localStorage.getItem('hs_settings')||'{}');if(_s.lang)document.documentElement.classList.add('lang-chosen')}catch(e){}</script>
 </head>
 <body>
+<div id="langSplash" role="dialog" aria-label="Choose your language / ভাষা বেছে নিন">
+  <div class="splash-card">
+    <div class="splash-logo">H</div>
+    <div class="splash-brand">HelloStranger</div>
+    <p class="splash-sub">ভাষা বেছে নিন<br><span>Choose your language</span></p>
+    <button type="button" class="splash-btn" data-lang="bn">🇧🇩 বাংলা</button>
+    <button type="button" class="splash-btn" data-lang="en">🌍 English</button>
+    <p class="splash-note">পরে উপর থেকে বদলানো যাবে · You can change it later</p>
+  </div>
+</div>
 <header class="topbar">
   <div class="brand"><span class="logo">H</span> HelloStranger</div>
   <div class="topright"><select id="langSelect" aria-label="Language"><option value="en">English</option><option value="bn">বাংলা</option></select><div class="online"><span class="dot"></span><span id="onlineCount">online</span></div></div>
@@ -96,6 +107,11 @@
       <button data-game="wyr">⚖️ Would you rather<small>See if you two agree</small></button>
       <button data-game="ttt">⭕ Tic-tac-toe<small>Three in a line wins</small></button>
       <button data-game="rps">✊ Rock paper scissors<small>Both pick, then reveal</small></button>
+    </div>
+
+    <div id="aiBanner" hidden>
+      <span id="aiBannerText"></span>
+      <button type="button" id="aiStayBtn" class="primary"></button>
     </div>
 
     <form id="composer">

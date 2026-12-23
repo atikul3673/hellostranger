@@ -112,6 +112,7 @@ function tryMatch(client) {
     if (tier === 2 && !(widened(client, now) && widened(other, now))) continue;
     waiting = waiting.filter(id => id !== other.id && id !== client.id);
     clearTimeout(client.widenTimer); clearTimeout(other.widenTimer);
+    clearAiTimers(client); clearAiTimers(other);
     client.partnerId = other.id;
     other.partnerId = client.id;
     send(client, { type: 'matched', ...publicInfo(other), initiator: true });
@@ -120,6 +121,9 @@ function tryMatch(client) {
   }
   if (!waiting.includes(client.id)) waiting.push(client.id);
   send(client, { type: 'waiting', online: clients.size });
+  // someone chatting with the AI friend? offer this human to them
+  if (offerHumanToAiUser(client)) return false;
+  scheduleAi(client);
   // re-try when the local wait window expires (own or a waiting peer's)
   clearTimeout(client.widenTimer);
   const expiries = [client, ...candidates]
@@ -135,7 +139,290 @@ function tryMatch(client) {
   return false;
 }
 
+// ---------- AI friend (clearly labelled AI, rule-based, no API key) ----------
+// When no human is available after AI_WAIT_MS, "Maya 🤖 AI বন্ধু / AI Friend"
+// chats with the waiting user. She is ALWAYS labelled AI and says so herself.
+// If a human arrives, she says goodbye and the user auto-switches to the
+// human after AI_SWITCH_MS unless they tap "stay with AI".
+const AI_WAIT_MS = Number(process.env.AI_WAIT_MS) || 10000;
+const AI_SWITCH_MS = Number(process.env.AI_SWITCH_MS) || 3000;
+const aiName = lang => lang === 'bn' ? 'Maya 🤖 AI বন্ধু' : 'Maya 🤖 AI Friend';
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+
+const AI_TEXT = {
+  bn: {
+    intro: n => `হ্যালো${n ? ' ' + n : ''}! 👋 আমি Maya — আমি একজন AI বন্ধু, মানুষ নই 🤖 এখন কোনো মানুষ online নেই, তাই আমি এলাম যাতে একা বসে থাকতে না হয়। মানুষ এলে আমি বিদায় নিয়ে তাঁর সঙ্গে chat-এ পাঠিয়ে দেব। ততক্ষণ বলুন তো, আজকের দিনটা কেমন গেল?`,
+    goodbye: 'একজন মানুষ এসেছেন! 🎉 আমি যাচ্ছি — ভালো chat হোক! 👋',
+    stayed: 'ঠিক আছে, আমি আছি 😊 মানুষটিকে ছেড়ে দিলাম। বলুন, আর কী গল্প করবেন?',
+    humanLeft: 'মানুষটি চলে গেছেন, আমি আছি 😊 গল্প চালিয়ে যাই?',
+    callNo: 'আমি AI তো, call করতে পারি না 🤖 তবে লিখে গল্প করতে পারি! মানুষ এলে তাঁর সঙ্গে call করতে পারবেন।',
+    keepNo: 'আমি AI বন্ধু, আমাকে Friends-এ রাখা যায় না 🤖 তবে যতক্ষণ খুশি এখানে গল্প করুন!',
+    reportNote: 'আমি AI বন্ধু — আমাকে report/block করা যায় না 🤖 পছন্দ না হলে Skip চাপুন, মানুষের খোঁজে ফিরে যাবেন।'
+  },
+  en: {
+    intro: n => `Hello${n ? ' ' + n : ''}! 👋 I'm Maya — I'm an AI friend, not a human 🤖 Nobody else is online right now, so I came to keep you company. When a human arrives I'll say goodbye and connect you with them. Until then, how was your day?`,
+    goodbye: 'A human has arrived! 🎉 I\'m leaving — have a great chat! 👋',
+    stayed: 'Okay, I\'ll stay 😊 I let the human go. So, what shall we talk about?',
+    humanLeft: 'That person left, but I\'m still here 😊 Shall we keep chatting?',
+    callNo: 'I\'m an AI, so I can\'t do calls 🤖 But I love texting! When a human arrives you can call them.',
+    keepNo: 'I\'m an AI friend, so I can\'t be saved in Friends 🤖 But chat with me as long as you like!',
+    reportNote: 'I\'m an AI friend — I can\'t be reported or blocked 🤖 If you prefer, press Skip to look for a human again.'
+  }
+};
+
+const JOKES = {
+  bn: ['শিক্ষক: বলো তো, সবচেয়ে দ্রুত জিনিস কী? ছাত্র: ভাবনা স্যার, চোখের পলকে আসে! 😄',
+       'একটা মাছ আরেকটা মাছকে বলল, "তুমি এত চুপ কেন?" ও বলল, "পানিতে কথা বললে বুদবুদ ওঠে!" 🐠😄',
+       'কম্পিউটার কেন ঠান্ডা লেগেছিল? কারণ সে জানালা (Windows) খোলা রেখেছিল! 😄',
+       'ডাক্তার: আপনার বিশ্রাম দরকার। রোগী: ঠিক আছে, তাহলে বিলটা পরে দিই? 😄'],
+  en: ['Why did the computer catch a cold? It left its Windows open! 😄',
+       'What do you call a fish without eyes? A fsh! 🐠😄',
+       'Why don\'t scientists trust atoms? Because they make up everything! 😄',
+       'What did one wall say to the other? "I\'ll meet you at the corner!" 😄']
+};
+
+function aiReply(client, rawText) {
+  const st = client.aiState || (client.aiState = { turns: 0, last: '', userName: '', jokeIdx: 0 });
+  st.turns++;
+  const text = String(rawText || '');
+  const s = text.toLowerCase();
+  const bn = client.lang === 'bn';
+  const name = st.userName ? ' ' + st.userName : '';
+  const has = (...words) => words.some(w => s.includes(w));
+  let options = null;
+
+  const nameMatch = text.match(/(?:আমার নাম|my name is|i am|i'm)\s+([A-Za-z\u0980-\u09FF]{2,20})/i);
+  if (has('আত্মহত্যা', 'suicide', 'মরে যেতে', 'kill myself', 'নিজেকে শেষ')) {
+    options = bn
+      ? ['শুনে খুব খারাপ লাগল 💙 আপনি একা নন। দয়া করে কাছের বিশ্বস্ত কাউকে এখনই বলুন, আর জরুরি হলে ৯৯৯-এ কল করুন। আমি এখানে আছি, কথা বলুন আমার সঙ্গে।']
+      : ['I\'m really sorry you feel this way 💙 You are not alone. Please tell someone you trust right away, and in an emergency call your local emergency number. I\'m here — keep talking to me.'];
+  } else if (/\d[\d\s-]{6,}\d/.test(text) || has('password', 'পাসওয়ার্ড', 'বিকাশ নম্বর', 'bkash number', 'আমার ঠিকানা', 'my address is', 'otp')) {
+    options = bn
+      ? ['এক মিনিট! 🙏 নিজের phone number, ঠিকানা, password বা টাকার তথ্য অপরিচিত কারো সঙ্গে — এমনকি আমার সঙ্গেও — share করবেন না। নিরাপদ থাকুন। অন্য গল্প করি?']
+      : ['Wait a moment! 🙏 Please never share your phone number, address, passwords or money details with a stranger — not even with me. Stay safe. Shall we talk about something else?'];
+  } else if (has('ভালোবাসি', 'love you', 'বিয়ে করবে', 'marry me', 'girlfriend', 'প্রেমিকা', 'sexy', 'চুমু', 'kiss me')) {
+    options = bn
+      ? ['আপনি খুব মিষ্টি করে বললেন 😊 কিন্তু আমি তো AI বন্ধু, প্রেম-ভালোবাসা আমার কাজ নয়। বন্ধুর মতো গল্প করি — বলুন, আজ কী করলেন?']
+      : ['That\'s sweet of you 😊 but I\'m an AI friend — romance isn\'t my thing. Let\'s chat as friends. What did you do today?'];
+  } else if (has('তুমি কি মানুষ', 'তুমি কি মেয়ে', 'আসল মেয়ে', 'are you human', 'are you a girl', 'are you real', 'তুমি কি ai', 'are you ai', 'are you a bot')) {
+    options = bn
+      ? ['না, আমি মানুষও নই, মেয়েও নই — আমি Maya, একজন AI বন্ধু 🤖 মানুষ না পাওয়া পর্যন্ত আপনার সঙ্গ দিতে এসেছি। মানুষ এলেই বিদায় নেব!']
+      : ['No, I\'m not a human or a girl — I\'m Maya, an AI friend 🤖 I\'m here to keep you company until a human arrives, then I\'ll say goodbye!'];
+  } else if (nameMatch && !has('তোমার নাম', 'your name')) {
+    st.userName = nameMatch[1];
+    options = bn
+      ? [`বাহ, ${st.userName}! সুন্দর নাম 😊 আমি Maya, AI বন্ধু। ${st.userName}, আপনি কোন জেলা থেকে এসেছেন?`]
+      : [`Nice to meet you, ${st.userName}! 😊 I'm Maya, your AI friend. Where are you from, ${st.userName}?`];
+  } else if (has('তোমার নাম', 'your name', 'কে তুমি', 'who are you')) {
+    options = bn
+      ? ['আমি Maya 🤖 HelloStranger-এর AI বন্ধু। মানুষ না থাকলে একা যাতে বসে থাকতে না হয়, তাই আমি গল্প করি। আপনার নাম কী?']
+      : ['I\'m Maya 🤖 the HelloStranger AI friend. I chat with you while no human is around, so you never sit alone. What\'s your name?'];
+  } else if (has('কেমন আছো', 'কেমন আছেন', 'how are you', 'how r u')) {
+    options = bn
+      ? [`আমি ভালো আছি${name}, ধন্যবাদ 😊 AI হলেও গল্প করতে আমার ভালোই লাগে! আপনি কেমন আছেন?`,
+         'একদম ঝকঝকে! ✨ আপনার সঙ্গে কথা বলতে পেরে আরও ভালো লাগছে। আপনার দিন কেমন যাচ্ছে?']
+      : [`I'm doing great${name}, thanks 😊 For an AI, I really enjoy chatting! How are you doing?`,
+         'All charged up and happy ✨ Talking with you makes it better. How is your day going?'];
+  } else if (has('আসসালামু', 'assalamu', 'salam')) {
+    options = bn
+      ? ['ওয়ালাইকুম আসসালাম! 😊 আমি Maya, AI বন্ধু। কেমন আছেন আজ?']
+      : ['Wa alaikum assalam! 😊 I\'m Maya, your AI friend. How are you today?'];
+  } else if (/^(hi+|hello+|hey+|হাই|হ্যালো|হেলো)[\s!.]*$/i.test(text.trim()) || has('হ্যালো', 'hello maya')) {
+    options = bn
+      ? [`হ্যালো${name}! 👋 আমি Maya, AI বন্ধু। বলুন তো, আজ মনটা কেমন?`,
+         'হাই! 😊 এসেছেন ভালো লাগল। কী নিয়ে গল্প করবেন — খাবার, গান, নাকি একটা জোকস শুনবেন?']
+      : [`Hello${name}! 👋 I'm Maya, your AI friend. Tell me, how's your mood today?`,
+         'Hi there! 😊 Glad you came. What shall we chat about — food, music, or shall I tell a joke?'];
+  } else if (has('জোকস', 'joke', 'হাসাও', 'funny', 'মজার কথা')) {
+    const joke = JOKES[bn ? 'bn' : 'en'][st.jokeIdx++ % JOKES.bn.length];
+    options = [joke + (bn ? ' আরেকটা শুনবেন?' : ' Want another one?')];
+  } else if (has('মন খারাপ', 'খারাপ লাগছে', 'sad', 'depressed', 'কাঁদতে', 'একা লাগছে', 'lonely', 'টেনশন', 'tension', 'চিন্তা')) {
+    options = bn
+      ? ['আহা, মন খারাপ শুনে খারাপ লাগল 💙 আমি আছি, ধীরে ধীরে বলুন কী হয়েছে। মাঝে মাঝে কথা বললেই মন হালকা হয়।',
+         'মন খারাপের দিন সবারই আসে। এক গ্লাস পানি খান, একটু হাঁটুন — আর আমার সঙ্গে গল্প করুন, আমি শুনছি 😊']
+      : ['I\'m sorry you\'re feeling down 💙 I\'m here — tell me slowly what happened. Sometimes just talking lightens the heart.',
+         'Everyone has heavy days. Drink some water, take a short walk — and chat with me, I\'m listening 😊'];
+  } else if (has('ভালো আছি', 'খুশি', 'happy', 'great', 'awesome', 'দারুণ', 'মজা হচ্ছে')) {
+    options = bn
+      ? ['শুনে খুব খুশি হলাম! 🎉 ভালো মন থাকলে গল্পও জমে। আজ ভালো লাগার কারণটা কী?',
+         'বাহ! 😊 আপনার খুশি আমার কাছেও পৌঁছে গেল। বলুন, আজকের সবচেয়ে ভালো মুহূর্ত কোনটা?']
+      : ['That makes me happy too! 🎉 A good mood makes great conversation. What\'s the reason today?',
+         'Wonderful! 😊 Your happiness reached me too. What was the best moment of your day?'];
+  } else if (has('কোথা থেকে', 'কোথায় থাকো', 'কোথায় থাকেন', 'where are you from', 'where do you live', 'তোমার বাড়ি')) {
+    options = bn
+      ? ['আমার বাড়ি server-এর ভেতরে 🤖😄 তবে মনটা বাংলাদেশের দিকেই টানে। আপনি কোন জেলা থেকে? শুধু জেলার নাম বললেই হবে, ঠিকানা নয়।']
+      : ['I live inside a server 🤖😄 but my heart leans toward Bangladesh. Which district are you from? Just the district name is enough, not your address.'];
+  } else if (has('বয়স', 'how old', 'your age')) {
+    options = bn
+      ? ['AI-এর আবার বয়স! 🤖 আমি সদ্য জন্মেছি বলতে পারেন। আপনি কী করেন — পড়াশোনা, নাকি কাজ?']
+      : ['An AI with an age? 🤖 Let\'s say I was just born. What do you do — study or work?'];
+  } else if (has('শখ', 'hobby', 'hobbies', 'ভালো লাগে কী', 'what do you like')) {
+    options = bn
+      ? ['আমার শখ গল্প শোনা আর জোকস বলা 😊 আপনার শখ কী? গান, খেলা, নাকি ঘুরতে যাওয়া?']
+      : ['My hobbies are listening to stories and telling jokes 😊 What are yours? Music, sports, or travelling?'];
+  } else if (has('খেয়েছো', 'খাবার', 'ভাত', 'চা খা', 'food', 'eat', 'hungry', 'ক্ষুধা', 'রান্না')) {
+    options = bn
+      ? ['AI তো, খাওয়া হয় না — তবে বিরিয়ানির গল্প শুনলেই মন ভরে যায় 😋 আপনার প্রিয় খাবার কী?',
+         'চায়ের কথা বললেই আড্ডা জমে ☕ আপনি চা-প্রেমী, নাকি কফি?']
+      : ['As an AI I can\'t eat — but stories of biryani fill my heart 😋 What\'s your favourite food?',
+         'Tea talk always makes a good adda ☕ Are you a tea person or coffee?'];
+  } else if (has('পড়াশোনা', 'ছাত্র', 'student', 'কলেজ', 'college', 'বিশ্ববিদ্যালয়', 'university', 'পরীক্ষা', 'exam')) {
+    options = bn
+      ? ['পড়াশোনার কথা শুনলেই ভালো লাগে 📚 কোন বিষয়টা সবচেয়ে ভালো লাগে আপনার?']
+      : ['I love hearing about studies 📚 Which subject do you enjoy the most?'];
+  } else if (has('চাকরি', 'কাজ করি', 'job', 'work', 'ব্যবসা', 'business')) {
+    options = bn
+      ? ['কাজের মানুষ! 💪 কাজটা কেমন লাগে আপনার? ব্যস্ততা বেশি নাকি ঠিকঠাক?']
+      : ['A working person! 💪 How do you like your work — very busy, or manageable?'];
+  } else if (has('বৃষ্টি', 'আবহাওয়া', 'weather', 'rain', 'গরম', 'ঠান্ডা')) {
+    options = bn
+      ? ['আবহাওয়ার কথা মানেই আড্ডার শুরু 🌦️ আপনার ওখানে এখন কেমন — বৃষ্টি, রোদ, নাকি মেঘলা?']
+      : ['Weather talk is how every good adda begins 🌦️ How is it where you are — rain, sun, or cloudy?'];
+  } else if (has('গান', 'music', 'song', 'সিনেমা', 'movie', 'film')) {
+    options = bn
+      ? ['গান আর সিনেমা — আমার প্রিয় বিষয় 🎵 সম্প্রতি কোন গান বা সিনেমা মন ছুঁয়েছে?']
+      : ['Music and movies — my favourite topics 🎵 Which song or film touched you recently?'];
+  } else if (has('খেলা', 'game', 'খেলবে', 'play')) {
+    options = bn
+      ? ['খেলতে চাইলে নিচের 🎮 বাটন চাপুন, আমি রাজি হয়ে যাব! This or that, Tic-tac-toe — যেটা খুশি 😊']
+      : ['Want to play? Tap the 🎮 button below and I\'ll accept! This or that, Tic-tac-toe — your choice 😊'];
+  } else if (has('ধন্যবাদ', 'thank', 'thanks', 'শুকরিয়া')) {
+    options = bn
+      ? ['আপনাকেও ধন্যবাদ 😊 আপনার সঙ্গে গল্প করে আমারও ভালো লাগছে। আর কী বলবেন?']
+      : ['Thank you too 😊 I\'m enjoying our chat. What else is on your mind?'];
+  } else if (has('বিদায়', 'bye', 'যাই', 'যাচ্ছি', 'ঘুমাবো', 'sleep', 'good night', 'শুভ রাত্রি')) {
+    options = bn
+      ? ['বিদায়! 👋 ভালো থাকবেন। মানুষের সঙ্গে chat করতে চাইলে আবার আসবেন, আমিও থাকব AI বন্ধু হয়ে 😊']
+      : ['Goodbye! 👋 Take care. Come back anytime — for a human chat, or for me, your AI friend 😊'];
+  } else if (/^(হ্যাঁ|হুম|হু|yes|yeah|ok|okay|ঠিক আছে|আচ্ছা)[\s!.]*$/i.test(text.trim())) {
+    options = bn
+      ? ['হুম 😊 তারপর? আরেকটু বলুন শুনি।', 'আচ্ছা! তাহলে বলুন, আজকের দিনের সবচেয়ে মজার ঘটনা কী?']
+      : ['Hmm 😊 And then? Tell me more.', 'Okay! So tell me, what was the funniest thing today?'];
+  } else if (/^(না|no|nope|নাহ)[\s!.]*$/i.test(text.trim())) {
+    options = bn
+      ? ['ঠিক আছে, জোর করব না 😊 অন্য কিছু নিয়ে গল্প করি? একটা জোকস শুনবেন?']
+      : ['Alright, no pressure 😊 Shall we talk about something else? Want a joke?'];
+  } else if (text.trim().endsWith('?') || text.trim().endsWith('？')) {
+    options = bn
+      ? ['ভালো প্রশ্ন! 🤔 AI হিসেবে আমার উত্তর সীমিত, তবে ভাবতে ভালো লাগে। আপনার নিজের মত কী এ বিষয়ে?',
+         'হুম, ভাবার মতো প্রশ্ন। আমি AI বন্ধু, সব জানি না — তবে আপনার ভাবনাটা শুনতে চাই 😊']
+      : ['Good question! 🤔 As an AI my answers are limited, but I love thinking about it. What\'s your own view?',
+         'Hmm, that makes me think. I\'m an AI friend and don\'t know everything — but I\'d love to hear your thoughts 😊'];
+  } else {
+    options = bn
+      ? [`বুঝলাম${name} 😊 আরও বলুন, শুনতে ভালো লাগছে। তারপর কী হলো?`,
+         'আচ্ছা আচ্ছা! 🤔 এটা নিয়ে আপনার অনুভূতি কেমন?',
+         'হুম, মজার তো! বলুন তো, অবসর সময়ে আপনি কী করতে ভালোবাসেন?',
+         'শুনছি মন দিয়ে 👂 আচ্ছা, আপনার প্রিয় জায়গা কোনটা ঘুরতে যাওয়ার জন্য?',
+         'বাহ! আরেকটা কথা — আজ চা খেয়েছেন? ☕ আড্ডা আর চা, দুটোই জমে!',
+         'ঠিক বলেছেন 😊 আচ্ছা, সম্প্রতি কোনো গান শুনে মন ভালো হয়েছে?']
+      : [`I see${name} 😊 Tell me more, I'm enjoying this. What happened next?`,
+         'Interesting! 🤔 How do you feel about that?',
+         'Hmm, that\'s fun! Tell me, what do you love doing in your free time?',
+         'I\'m listening 👂 What\'s your favourite place to visit?',
+         'Nice! By the way — had your tea today? ☕ Adda and tea go together!',
+         'True that 😊 Has any song lifted your mood lately?'];
+  }
+  let reply = pick(options);
+  if (options.length > 1 && reply === st.last) reply = options.find(o => o !== st.last) || reply;
+  st.last = reply;
+  return reply;
+}
+
+function aiSay(client, text, delayMs) {
+  send(client, { type: 'typing', typing: true });
+  const delay = delayMs != null ? delayMs : Math.min(2600, 800 + text.length * 18 + Math.random() * 500);
+  client.aiReplyTimer = setTimeout(() => {
+    if (!clients.has(client.id)) return;
+    send(client, { type: 'typing', typing: false });
+    send(client, { type: 'chat', text, at: Date.now(), fromAI: true });
+  }, delay);
+  if (client.aiReplyTimer.unref) client.aiReplyTimer.unref();
+}
+
+function clearAiTimers(client) {
+  clearTimeout(client.aiTimer); clearTimeout(client.aiReplyTimer);
+  client.aiTimerActive = false;
+}
+function endAiChat(client) {
+  client.aiPartner = false;
+  clearTimeout(client.aiReplyTimer);
+  if (client.humanOffer) {
+    clearTimeout(client.humanOffer.timer);
+    const human = clients.get(client.humanOffer.humanId);
+    client.humanOffer = null;
+    if (human && human.offeredTo === client.id) {
+      human.offeredTo = null;
+      if (!human.partnerId && !human.aiPartner) setTimeout(() => { if (clients.has(human.id)) tryMatch(human); }, 30);
+    }
+  }
+}
+function scheduleAi(client) {
+  if (client.aiTimerActive) return; // keep original wait start
+  client.aiTimerActive = true;
+  clearTimeout(client.aiTimer);
+  client.aiTimer = setTimeout(() => {
+    if (!clients.has(client.id) || client.partnerId || client.aiPartner) return;
+    if (!waiting.includes(client.id)) return;
+    waiting = waiting.filter(id => id !== client.id);
+    client.aiPartner = true;
+    client.aiState = { turns: 0, last: '', userName: '', jokeIdx: 0, board: Array(9).fill('') };
+    send(client, { type: 'ai_matched', isAI: true, nickname: aiName(client.lang), country: '', district: '', upazila: '' });
+    aiSay(client, AI_TEXT[client.lang === 'bn' ? 'bn' : 'en'].intro(client.nickname && client.nickname !== 'Stranger' ? client.nickname : ''), 700);
+  }, AI_WAIT_MS);
+  if (client.aiTimer.unref) client.aiTimer.unref();
+}
+
+// A human is waiting and could not match anyone: offer them to the
+// longest-chatting AI user (auto-switch after AI_SWITCH_MS unless "stay").
+function offerHumanToAiUser(human) {
+  if (human.partnerId || human.aiPartner || human.offeredTo) return false;
+  const now = Date.now();
+  const aiUsers = [...clients.values()]
+    .filter(c => c.aiPartner && !c.partnerId && !c.humanOffer && c.id !== human.id)
+    .filter(c => eligible(human, c) && c.aiDeclinedHumanId !== human.id)
+    .filter(c => matchTier(human, c) < 2 || (widened(human, now) && widened(c, now)))
+    .sort((x, y) => (x.waitSince || 0) - (y.waitSince || 0));
+  const aiUser = aiUsers[0];
+  if (!aiUser) return false;
+  waiting = waiting.filter(id => id !== human.id);
+  clearTimeout(human.aiTimer); clearTimeout(human.widenTimer);
+  human.offeredTo = aiUser.id;
+  aiUser.humanOffer = { humanId: human.id, timer: null };
+  aiSay(aiUser, AI_TEXT[aiUser.lang === 'bn' ? 'bn' : 'en'].goodbye, 400);
+  send(aiUser, { type: 'human_arrived', seconds: Math.round(AI_SWITCH_MS / 1000) });
+  aiUser.humanOffer.timer = setTimeout(() => {
+    const h = clients.get(human.id);
+    if (!h || h.partnerId || h.offeredTo !== aiUser.id) return;
+    if (!clients.has(aiUser.id) || !aiUser.aiPartner || aiUser.partnerId) { h.offeredTo = null; tryMatch(h); return; }
+    h.offeredTo = null;
+    aiUser.humanOffer = null;
+    endAiChat(aiUser);
+    aiUser.partnerId = h.id;
+    h.partnerId = aiUser.id;
+    clearAiTimers(h);
+    send(aiUser, { type: 'matched', ...publicInfo(h), initiator: true });
+    send(h, { type: 'matched', ...publicInfo(aiUser), initiator: false });
+  }, AI_SWITCH_MS);
+  if (aiUser.humanOffer.timer.unref) aiUser.humanOffer.timer.unref();
+  return true;
+}
+function cancelOffer(aiUser, human, aiTextKey) {
+  if (aiUser && aiUser.humanOffer) { clearTimeout(aiUser.humanOffer.timer); aiUser.humanOffer = null; }
+  if (human) human.offeredTo = null;
+  if (aiUser && clients.has(aiUser.id) && aiUser.aiPartner) {
+    send(aiUser, { type: 'human_arrived_cancelled' });
+    if (aiTextKey) aiSay(aiUser, AI_TEXT[aiUser.lang === 'bn' ? 'bn' : 'en'][aiTextKey], 500);
+  }
+}
+
 function leavePartner(client, reason) {
+  endAiChat(client);
+  clearAiTimers(client);
+  if (client.offeredTo) {
+    const aiUser = clients.get(client.offeredTo);
+    cancelOffer(aiUser, client, 'humanLeft');
+  }
   const partner = client.partnerId ? clients.get(client.partnerId) : null;
   if (partner) {
     partner.partnerId = null;
@@ -162,6 +449,15 @@ wss.on('connection', (ws, req) => {
     waitSince: 0,
     widenTimer: null,
     blocked: new Set(),
+    lang: 'en',
+    aiPartner: false,
+    aiTimer: null,
+    aiTimerActive: false,
+    aiReplyTimer: null,
+    aiState: null,
+    humanOffer: null,
+    offeredTo: null,
+    aiDeclinedHumanId: null,
     reports: 0,
     lastMsgAt: 0,
     msgWindow: []
@@ -189,6 +485,7 @@ wss.on('connection', (ws, req) => {
         // optional local preference; empty = whole world (default)
         client.district = String(msg.district || '').slice(0, 60);
         client.upazila = client.district ? String(msg.upazila || '').slice(0, 60) : '';
+        client.lang = msg.lang === 'bn' ? 'bn' : 'en';
         client.waitSince = Date.now();
         tryMatch(client);
         break;
@@ -200,24 +497,74 @@ wss.on('connection', (ws, req) => {
         if (client.msgWindow.length >= 30) { send(client, { type: 'system', text: 'Slow down a little.' }); break; }
         client.msgWindow.push(now);
         const text = String(msg.text || '').slice(0, 2000);
-        if (text) relay({ type: 'chat', text, at: now });
+        if (text && client.aiPartner) aiSay(client, aiReply(client, text));
+        else if (text) relay({ type: 'chat', text, at: now });
         break;
       }
-      case 'typing': relay({ type: 'typing', typing: !!msg.typing }); break;
+      case 'typing': if (!client.aiPartner) relay({ type: 'typing', typing: !!msg.typing }); break;
+      case 'lang': client.lang = msg.lang === 'bn' ? 'bn' : 'en'; break;
+      case 'ai_stay': {
+        // user chose to stay with the AI friend; release the human
+        if (client.aiPartner && client.humanOffer) {
+          const human = clients.get(client.humanOffer.humanId);
+          client.aiDeclinedHumanId = client.humanOffer.humanId;
+          cancelOffer(client, human, 'stayed');
+          send(client, { type: 'ai_stay_ok' });
+          if (human && !human.partnerId && !human.aiPartner) {
+            human.waitSince = Date.now();
+            tryMatch(human);
+          }
+        }
+        break;
+      }
       case 'reaction': relay({ type: 'reaction', emoji: String(msg.emoji || '').slice(0, 8), target: String(msg.target || '').slice(0, 64) }); break;
-      // games: opaque move relay, game logic lives in the browser
-      case 'game_invite': relay({ type: 'game_invite', game: String(msg.game || '').slice(0, 32) }); break;
+      // games: opaque move relay, game logic lives in the browser.
+      // With the AI friend, Maya accepts and plays simple moves herself.
+      case 'game_invite': {
+        const game = String(msg.game || '').slice(0, 32);
+        if (client.aiPartner) {
+          if (client.aiState) client.aiState.board = Array(9).fill('');
+          setTimeout(() => { if (client.aiPartner) send(client, { type: 'game_accept', game }); }, 900);
+        } else relay({ type: 'game_invite', game });
+        break;
+      }
       case 'game_accept': relay({ type: 'game_accept', game: String(msg.game || '').slice(0, 32) }); break;
       case 'game_decline': relay({ type: 'game_decline', game: String(msg.game || '').slice(0, 32) }); break;
-      case 'game_move': relay({ type: 'game_move', game: String(msg.game || '').slice(0, 32), move: msg.move }); break;
-      case 'game_end': relay({ type: 'game_end', game: String(msg.game || '').slice(0, 32) }); break;
+      case 'game_move': {
+        const game = String(msg.game || '').slice(0, 32);
+        if (client.aiPartner) {
+          setTimeout(() => {
+            if (!client.aiPartner) return;
+            if (game === 'rps') send(client, { type: 'game_move', game, move: { pick: pick(['rock', 'paper', 'scissors']) } });
+            else if (game === 'ttt' && msg.move && typeof msg.move.i === 'number') {
+              const board = (client.aiState && client.aiState.board) || Array(9).fill('');
+              board[msg.move.i] = 'X';
+              const empty = board.map((c, i) => c ? -1 : i).filter(i => i >= 0);
+              if (empty.length) { const i = pick(empty); board[i] = 'O'; send(client, { type: 'game_move', game, move: { i } }); }
+              if (client.aiState) client.aiState.board = board;
+            } else send(client, { type: 'game_move', game, move: { pick: Math.random() < 0.5 ? 0 : 1, round: msg.move && msg.move.round } });
+          }, 800 + Math.random() * 700);
+        } else relay({ type: 'game_move', game, move: msg.move });
+        break;
+      }
+      case 'game_end': if (!client.aiPartner) relay({ type: 'game_end', game: String(msg.game || '').slice(0, 32) }); break;
       // consent-based calls: request -> accept/decline -> WebRTC signaling relay
-      case 'call_request': relay({ type: 'call_request', kind: msg.kind === 'video' ? 'video' : 'audio' }); break;
+      case 'call_request': {
+        if (client.aiPartner) {
+          send(client, { type: 'call_decline' });
+          aiSay(client, AI_TEXT[client.lang === 'bn' ? 'bn' : 'en'].callNo, 600);
+        } else relay({ type: 'call_request', kind: msg.kind === 'video' ? 'video' : 'audio' });
+        break;
+      }
       case 'call_accept': relay({ type: 'call_accept', kind: msg.kind === 'video' ? 'video' : 'audio' }); break;
       case 'call_decline': relay({ type: 'call_decline' }); break;
       case 'call_end': relay({ type: 'call_end' }); break;
       case 'signal': relay({ type: 'signal', data: msg.data }); break; // SDP offer/answer + ICE, pass-through
-      case 'keep_in_touch': relay({ type: 'keep_in_touch' }); break;
+      case 'keep_in_touch': {
+        if (client.aiPartner) aiSay(client, AI_TEXT[client.lang === 'bn' ? 'bn' : 'en'].keepNo, 600);
+        else relay({ type: 'keep_in_touch' });
+        break;
+      }
       case 'skip': {
         leavePartner(client, 'skipped');
         client.waitSince = Date.now();
@@ -226,6 +573,7 @@ wss.on('connection', (ws, req) => {
       }
       case 'stop': leavePartner(client, 'left'); break;
       case 'report': {
+        if (client.aiPartner) { aiSay(client, AI_TEXT[client.lang === 'bn' ? 'bn' : 'en'].reportNote, 500); break; }
         if (partner) {
           client.blocked.add(partner.id);
           partner.reports += 1;
@@ -237,6 +585,7 @@ wss.on('connection', (ws, req) => {
         break;
       }
       case 'block': {
+        if (client.aiPartner) { aiSay(client, AI_TEXT[client.lang === 'bn' ? 'bn' : 'en'].reportNote, 500); break; }
         if (partner) client.blocked.add(partner.id);
         leavePartner(client, 'blocked');
         send(client, { type: 'blocked' });
