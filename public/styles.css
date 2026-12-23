@@ -76,9 +76,9 @@ h1{background:linear-gradient(92deg,var(--text),var(--accent));-webkit-backgroun
 .card,.faq details,.listitem{box-shadow:0 6px 20px #0002}
 .iconbtn{transition:transform .15s}.iconbtn:hover{transform:scale(1.07)}
 /* AI friend banner + badge */
-#aiBanner{position:fixed;left:12px;right:12px;bottom:76px;max-width:736px;margin:0 auto;background:var(--card);border:1px solid var(--accent);border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:12px;z-index:6;box-shadow:0 16px 40px #0008;font-weight:700;line-height:1.4}
-#aiBanner span{flex:1}
-#aiBanner button{flex:none;padding:10px 14px}
+#aiBanner, #transferBanner{position:fixed;left:12px;right:12px;bottom:76px;max-width:736px;margin:0 auto;background:var(--card);border:1px solid var(--accent);border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:12px;z-index:6;box-shadow:0 16px 40px #0008;font-weight:700;line-height:1.4}
+#aiBanner span, #transferBanner span{flex:1}
+#aiBanner button, #transferBanner button{flex:none;padding:10px 14px}
 .ai-badge{background:var(--accent);color:#241a05;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:800;vertical-align:middle}
 /* first-visit language splash */
 html.lang-chosen #langSplash{display:none!important}
@@ -212,7 +212,7 @@ html.lang-chosen #langSplash{display:none!important}
 #bottomNav button.active{color:var(--accent);background:#ffb02022}
 #bottomNav button.navStart{color:#241a05;background:var(--accent)}
 #composer{bottom:64px}
-#aiBanner{bottom:140px}
+#aiBanner, #transferBanner{bottom:140px}
 #gameMenu,#stickerPicker{bottom:140px}
 main{padding-bottom:110px}
 footer{padding-bottom:110px}
@@ -282,3 +282,6 @@ body.campus-view .worldOnly{display:none!important}
   background:var(--card);color:var(--text);font-size:16px}
 #groupComposer button{border-radius:14px;padding:0 20px;font-weight:900;cursor:pointer}
 @media(max-width:430px){.overviewGrid,.featureGrid{grid-template-columns:1fr 1fr}.codeDisplay{font-size:34px}}
+
+.translation{margin-top:6px;padding-top:6px;border-top:1px dashed #ffffff44;font-size:.92em;opacity:.92}
+#translateBtn.active{outline:2px solid var(--accent)}

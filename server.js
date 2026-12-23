@@ -297,6 +297,11 @@ function publicInfo(client) {
 const LOCAL_WAIT_MS = Number(process.env.LOCAL_WAIT_MS) || 8000;
 const INTEREST_WAIT_MS = Number(process.env.INTEREST_WAIT_MS) || 8000;
 const CAMPUS_WAIT_MS = Number(process.env.CAMPUS_WAIT_MS) || 8000;
+// Campus fallback: a campus TEXT user waiting alone this long gets a clear
+// notice, then (unless they tap "stay in campus") is transferred to the
+// worldwide text queue. Campus humans always match first before transfer.
+const CAMPUS_FALLBACK_MS = Number(process.env.CAMPUS_FALLBACK_MS) || 25000;
+const CAMPUS_FALLBACK_NOTICE_MS = Number(process.env.CAMPUS_FALLBACK_NOTICE_MS) || 5000;
 const PROGRAMS = ['hsc','honours','degree','masters'];
 const MOODS = ['study','adda','sad','fun','tired','music'];
 
@@ -323,7 +328,9 @@ function matchTier(a, b) {
 }
 function eligible(a, b) {
   if ((a.mode || 'text') !== (b.mode || 'text')) return false; // voice only matches voice
-  if (!!a.campus !== !!b.campus) return false; // campus scope only matches campus
+  // campus scope only matches campus — unless a campus user was honestly
+  // transferred to the worldwide queue after waiting alone (fallbackWorld)
+  if (!!a.campus !== !!b.campus && !(a.campus && a.fallbackWorld) && !(b.campus && b.fallbackWorld)) return false;
   if (a.blocked.has(b.id) || b.blocked.has(a.id)) return false;
   // scope: 'bd' = only Bangladesh, never widened beyond it
   if (a.scope === 'bd' && b.country !== 'BD') return false;
@@ -358,7 +365,8 @@ function tryMatch(client) {
   const candidates = waiting
     .map(id => clients.get(id))
     .filter(other => other && eligible(client, other))
-    .sort((x, y) => ((client.campus && client.program && y.program === client.program ? 1 : 0) -
+    .sort((x, y) => ((client.campus && y.campus ? 1 : 0) - (client.campus && x.campus ? 1 : 0)) ||
+      ((client.campus && client.program && y.program === client.program ? 1 : 0) -
       (client.campus && client.program && x.program === client.program ? 1 : 0)) ||
       ((client.campus && client.mood && y.mood === client.mood ? 1 : 0) -
       (client.campus && client.mood && x.mood === client.mood ? 1 : 0)) ||
@@ -369,6 +377,7 @@ function tryMatch(client) {
     if (!preferenceReady(client, other, now)) continue;
     waiting = waiting.filter(id => id !== other.id && id !== client.id);
     clearTimeout(client.widenTimer); clearTimeout(other.widenTimer);
+    clearCampusFallback(client, true); clearCampusFallback(other, true);
     clearTimeout(client.voiceOfferTimer); clearTimeout(other.voiceOfferTimer);
     if (client.codename && client.codename === other.codename) assignCodename(other);
     clearAiTimers(client); clearAiTimers(other);
@@ -378,13 +387,17 @@ function tryMatch(client) {
     if (client.mode === 'voice') analytics.voiceCallsStarted++;
     if (client.campus) analytics.campusChats++;
     const shared = sharedInterests(client, other);
-    send(client, { type: 'matched', ...publicInfo(other), sharedInterests: shared, speedChat: !!(client.speed && other.speed), initiator: true, selfCodename: client.codename || '', selfAvatar: client.avatar || '' });
-    send(other, { type: 'matched', ...publicInfo(client), sharedInterests: shared, speedChat: !!(client.speed && other.speed), initiator: false, selfCodename: other.codename || '', selfAvatar: other.avatar || '' });
+    send(client, { type: 'matched', ...publicInfo(other), sharedInterests: shared, speedChat: !!(client.speed && other.speed), initiator: true, selfCodename: client.codename || '', selfAvatar: client.avatar || '', fallback: !!(client.campus && client.fallbackWorld && !other.campus) });
+    send(other, { type: 'matched', ...publicInfo(client), sharedInterests: shared, speedChat: !!(client.speed && other.speed), initiator: false, selfCodename: other.codename || '', selfAvatar: other.avatar || '', fallback: !!(other.campus && other.fallbackWorld && !client.campus) });
     return true;
   }
   if (!waiting.includes(client.id)) waiting.push(client.id);
   send(client, { type: 'waiting', online: clients.size, mode: client.mode || 'text' });
-  if (client.campus) { /* campus scope: humans from campus only, no AI auto-join */ }
+  if (client.campus && !client.fallbackWorld) {
+    // campus scope: campus humans only, no AI auto-join; after a lone wait,
+    // offer honest transfer to the worldwide queue (stay button cancels)
+    scheduleCampusFallback(client);
+  }
   else if (client.mode === 'voice') { scheduleVoiceAiOffer(client); }
   else {
     // someone chatting with the AI friend? offer this human to them
@@ -407,6 +420,52 @@ function tryMatch(client) {
     if (client.widenTimer.unref) client.widenTimer.unref();
   }
   return false;
+}
+
+// ---------- campus -> worldwide fallback (honest notice, stay option) ----------
+function clearCampusFallback(client, notifyCancel) {
+  const hadOffer = !!client.campusFallbackOfferTimer;
+  clearTimeout(client.campusFallbackTimer); client.campusFallbackTimer = null;
+  clearTimeout(client.campusFallbackOfferTimer); client.campusFallbackOfferTimer = null;
+  if (notifyCancel && hadOffer) send(client, { type: 'campus_fallback_cancelled' });
+}
+function scheduleCampusFallback(client) {
+  if (!client.campus || client.fallbackWorld || client.campusStay) return;
+  if ((client.mode || 'text') !== 'text') return; // text-first campus fallback only
+  if (client.campusFallbackTimer || client.campusFallbackOfferTimer) return;
+  const elapsed = Date.now() - (client.waitSince || Date.now());
+  const delay = Math.max(0, CAMPUS_FALLBACK_MS - elapsed);
+  client.campusFallbackTimer = setTimeout(() => {
+    client.campusFallbackTimer = null;
+    if (!clients.has(client.id) || client.partnerId || client.aiPartner) return;
+    if (!waiting.includes(client.id) || !client.campus || client.fallbackWorld || client.campusStay) return;
+    // a campus human is already waiting? match campus first, no transfer
+    const campusPeer = waiting.map(id => clients.get(id))
+      .find(o => o && o.id !== client.id && o.campus && !o.partnerId && eligible(client, o));
+    if (campusPeer) { tryMatch(client); return; }
+    send(client, { type: 'campus_fallback_offer', seconds: Math.round(CAMPUS_FALLBACK_NOTICE_MS / 1000),
+      scope: client.fallbackScope === 'bd' ? 'bd' : 'world' });
+    client.campusFallbackOfferTimer = setTimeout(() => {
+      client.campusFallbackOfferTimer = null;
+      transferCampusToWorld(client);
+    }, CAMPUS_FALLBACK_NOTICE_MS);
+    if (client.campusFallbackOfferTimer.unref) client.campusFallbackOfferTimer.unref();
+  }, delay);
+  if (client.campusFallbackTimer.unref) client.campusFallbackTimer.unref();
+}
+function transferCampusToWorld(client) {
+  if (!clients.has(client.id) || client.partnerId || client.aiPartner) return;
+  if (!waiting.includes(client.id) || !client.campus || client.campusStay) return;
+  // last-moment campus human still wins over transfer
+  const campusPeer = waiting.map(id => clients.get(id))
+    .find(o => o && o.id !== client.id && o.campus && !o.partnerId && eligible(client, o));
+  if (campusPeer) { tryMatch(client); return; }
+  client.fallbackWorld = true;
+  client.scope = client.fallbackScope === 'bd' ? 'bd' : 'world'; // Only Bangladesh respected if chosen
+  client.district = ''; client.upazila = ''; client.interests = [];
+  client.waitSince = Date.now();
+  send(client, { type: 'campus_transferred', scope: client.scope });
+  tryMatch(client); // worldwide queue; Maya (labelled AI) may join if still alone
 }
 
 // ---------- AI friend (clearly labelled AI, rule-based, no API key) ----------
@@ -716,9 +775,46 @@ function leavePartner(client, reason) {
   }
   client.partnerId = null;
   clearTimeout(client.widenTimer);
+  clearCampusFallback(client, false);
   waiting = waiting.filter(id => id !== client.id);
 }
 
+
+// ---------- link protection (all chats: 1-1, campus, group, code) ----------
+// Links are blocked for safety. Repeated attempts -> temporary restriction.
+const LINK_RE = /(https?:\/\/|www\.)\S+/i;
+const EMAIL_RE = /\b[\w.+-]+@[\w-]+\.[a-z]{2,}\b/i;
+const DOMAIN_RE = /\b[a-z0-9][a-z0-9-]*\.(com|net|org|io|xyz|top|click|link|online|site|info|me|co|app|dev|gg|tv|bd|live|store|shop|fun|club|pro|biz|cc|ly|gl|be)\b/i;
+const DOT_WORD_RE = /\b[a-z0-9-]+\s*(\(dot\)|\bdot\b)\s*(com|net|org|io|xyz|online|site)\b/i;
+function containsLink(text) {
+  const t = String(text || '');
+  return LINK_RE.test(t) || EMAIL_RE.test(t) || DOMAIN_RE.test(t) || DOT_WORD_RE.test(t);
+}
+const LINK_MAX_ATTEMPTS = Number(process.env.LINK_MAX_ATTEMPTS) || 3;
+const LINK_WINDOW_MS = Number(process.env.LINK_WINDOW_MS) || 10 * 60 * 1000;
+const LINK_RESTRICT_MS = Number(process.env.LINK_RESTRICT_MS) || 5 * 60 * 1000;
+// returns true if the message must be blocked (link or active restriction)
+function linkGuard(client, text) {
+  const now = Date.now();
+  if (client.linkRestrictUntil && now < client.linkRestrictUntil) {
+    send(client, { type: 'link_blocked', restricted: true,
+      retrySeconds: Math.ceil((client.linkRestrictUntil - now) / 1000) });
+    return true;
+  }
+  if (!containsLink(text)) return false;
+  client.linkAttempts = (client.linkAttempts || []).filter(t => now - t < LINK_WINDOW_MS);
+  client.linkAttempts.push(now);
+  if (client.linkAttempts.length >= LINK_MAX_ATTEMPTS) {
+    client.linkRestrictUntil = now + LINK_RESTRICT_MS;
+    client.linkAttempts = [];
+    send(client, { type: 'link_blocked', restricted: true,
+      retrySeconds: Math.ceil(LINK_RESTRICT_MS / 1000) });
+  } else {
+    send(client, { type: 'link_blocked', restricted: false,
+      attempts: client.linkAttempts.length, maxAttempts: LINK_MAX_ATTEMPTS });
+  }
+  return true;
+}
 
 // ---------- live overview (REAL numbers only, never faked) ----------
 function overviewStats() {
@@ -820,7 +916,9 @@ wss.on('connection', (ws, req) => {
     offeredTo: null,
     aiDeclinedHumanId: null,
     codeRoom: '', inGroup: false,
-    reports: 0,
+    fallbackWorld: false, fallbackScope: 'world', campusStay: false,
+    campusFallbackTimer: null, campusFallbackOfferTimer: null,
+    reports: 0, linkAttempts: [], linkRestrictUntil: 0,
     lastMsgAt: 0,
     msgWindow: []
   };
@@ -855,6 +953,9 @@ wss.on('connection', (ws, req) => {
         if (client.district) bump(analytics.districts, client.district);
         client.interests.forEach(tag => bump(analytics.interests, tag));
         client.campus = msg.campus === true;
+        client.fallbackWorld = false; client.campusStay = false;
+        clearCampusFallback(client, false);
+        client.fallbackScope = msg.fallbackScope === 'bd' ? 'bd' : 'world';
         client.program = client.campus && PROGRAMS.includes(msg.program) ? msg.program : '';
         client.department = client.campus ? cleanText(msg.department, 40) : '';
         client.mood = client.campus && MOODS.includes(msg.mood) ? msg.mood : '';
@@ -874,6 +975,7 @@ wss.on('connection', (ws, req) => {
         if (client.msgWindow.length >= 30) { send(client, { type: 'system', text: 'Slow down a little.' }); break; }
         client.msgWindow.push(now);
         const text = String(msg.text || '').slice(0, 2000);
+        if (text && linkGuard(client, text)) break;
         if (text && client.aiPartner) aiSay(client, aiReply(client, text));
         else if (text) relay({ type: 'chat', text, at: now, id: String(msg.id || '').slice(0, 64) });
         break;
@@ -881,6 +983,13 @@ wss.on('connection', (ws, req) => {
       case 'typing': if (!client.aiPartner) relay({ type: 'typing', typing: !!msg.typing }); break;
       case 'seen': if (!client.aiPartner) relay({ type: 'seen', id: String(msg.id || '').slice(0, 64), at: Date.now() }); break;
       case 'lang': client.lang = msg.lang === 'bn' ? 'bn' : 'en'; break;
+      case 'campus_stay': {
+        // user chose to keep waiting in campus only; no transfer this search
+        client.campusStay = true;
+        clearCampusFallback(client, false);
+        send(client, { type: 'campus_stay_ok' });
+        break;
+      }
       case 'ai_stay': {
         // user chose to stay with the AI friend; release the human
         if (client.aiPartner && client.humanOffer) {
@@ -904,7 +1013,7 @@ wss.on('connection', (ws, req) => {
       }
       case 'icebreaker': {
         const text = String(msg.text || '').slice(0, 300);
-        if (!text) break;
+        if (!text || linkGuard(client, text)) break;
         if (client.aiPartner) { send(client, { type: 'icebreaker', text, self: true }); aiSay(client, aiReply(client, text)); }
         else relay({ type: 'icebreaker', text, at: Date.now() });
         break;
@@ -963,6 +1072,7 @@ wss.on('connection', (ws, req) => {
       case 'skip':
       case 'voice_next': {
         leavePartner(client, 'skipped');
+        client.fallbackWorld = false; client.campusStay = false; // campus users wait in campus first again
         assignCodename(client);
         client.waitSince = Date.now();
         tryMatch(client);
@@ -1064,7 +1174,7 @@ wss.on('connection', (ws, req) => {
         if (client.msgWindow.length >= 20) { send(client, { type: 'group_system', event: 'slow' }); break; }
         client.msgWindow.push(nowG);
         const text = String(msg.text || '').slice(0, 1000).trim();
-        if (!text) break;
+        if (!text || linkGuard(client, text)) break;
         groupBroadcast({ type: 'group_msg', peerId: client.id, codename: client.codename || 'Stranger',
           avatar: client.avatar || '🙂', hue: client.hue || 40, program: client.program || '',
           text, at: nowG, id: String(msg.id || '').slice(0, 64) });

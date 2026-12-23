@@ -138,7 +138,7 @@
           <input id="departmentInput" maxlength="40" data-i18n-ph="departmentPh" placeholder="e.g. Management" autocomplete="off"></label>
         <div class="field"><span data-i18n="moodLabel">Your mood (optional)</span>
           <div id="moodChips" class="interestChips"></div></div>
-        <p class="small" data-i18n="campusMatchNote">Campus mode matches you only with others who also chose campus mode. Same programme is preferred first.</p>
+        <p class="small" data-i18n="campusMatchNote">Campus mode shows only Sreepur Government College and matches campus students first. If nobody from campus is here after about 25 seconds, we will tell you clearly and connect you with someone outside — or you can tap to stay waiting in campus.</p>
       </div>
     </div>
     <label class="field worldOnly"><span data-i18n="nickname">Your nickname (optional)</span>
@@ -256,6 +256,7 @@
       <button id="videoBtn" class="iconbtn callbtn" title="Request video call" disabled>🎥</button>
       <button id="keepBtn" class="iconbtn" title="Keep in touch" disabled>🤝</button>
       <button id="reportBtn" class="iconbtn" title="Report" disabled>🚩</button>
+      <button id="translateBtn" class="iconbtn active" title="Auto-translate Bangla ⇄ English">🌐</button>
       <button id="saveChatBtn" class="iconbtn" title="Save chat">🔖</button>
       <button id="shareBtn" class="iconbtn" title="Share">↗</button>
     </div>
@@ -287,6 +288,11 @@
     <div id="aiBanner" hidden>
       <span id="aiBannerText"></span>
       <button type="button" id="aiStayBtn" class="primary"></button>
+    </div>
+
+    <div id="transferBanner" hidden>
+      <span id="transferBannerText"></span>
+      <button type="button" id="campusStayBtn" class="primary"></button>
     </div>
 
     <div id="stickerPicker" hidden></div>
