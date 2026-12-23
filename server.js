@@ -139,6 +139,9 @@ function analyticsSummary() {
     moods: analytics.moods
   };
 }
+// ---------- site state + moderation (memory only, no chat content) ----------
+const siteState = { announcement: '', maintenance: false, maintenanceMsg: '' };
+const moderation = { linkAttempts: 0, linkRestrictions: 0, reports: 0, blocks: 0, reportRestrictions: 0 };
 function clientIp(req) {
   return String((req.headers['x-forwarded-for'] || '').split(',')[0] || req.socket.remoteAddress || '').trim();
 }
@@ -209,13 +212,27 @@ const server = http.createServer((req, res) => {
       jsonRes(res, 200, { ok: true });
     });
   }
+  if (urlPath === '/api/site-state' && req.method === 'GET') {
+    return jsonRes(res, 200, { ...siteState });
+  }
   if (urlPath === '/api/admin' && req.method === 'GET') {
     if (!adminOk(req)) return jsonRes(res, 401, { error: 'denied' });
     return jsonRes(res, 200, {
       analytics: analyticsSummary(),
       summary: reviewSummary(),
       comments: publicComments.slice().reverse(),
-      messages: devMessages.slice().reverse()
+      messages: devMessages.slice().reverse(),
+      live: (typeof overviewStats === 'function') ? overviewStats() : {},
+      users: adminUsers(), rooms: adminRooms(), restricted: adminRestricted(),
+      siteState: { ...siteState }, moderation: { ...moderation }
+    });
+  }
+  if (urlPath === '/api/admin/action' && req.method === 'POST') {
+    if (!adminOk(req)) return jsonRes(res, 401, { error: 'denied' });
+    return readJson(req, (err, body) => {
+      if (err) return jsonRes(res, 400, { error: 'bad' });
+      const result = adminAction(body || {});
+      jsonRes(res, result.ok ? 200 : 400, result);
     });
   }
   const delMatch = urlPath.match(/^\/api\/admin\/comments\/([\w-]+)$/);
@@ -796,17 +813,20 @@ const LINK_RESTRICT_MS = Number(process.env.LINK_RESTRICT_MS) || 5 * 60 * 1000;
 // returns true if the message must be blocked (link or active restriction)
 function linkGuard(client, text) {
   const now = Date.now();
-  if (client.linkRestrictUntil && now < client.linkRestrictUntil) {
+  if (isRestricted(client)) {
     send(client, { type: 'link_blocked', restricted: true,
-      retrySeconds: Math.ceil((client.linkRestrictUntil - now) / 1000) });
+      retrySeconds: restrictedRetrySeconds(client) });
     return true;
   }
   if (!containsLink(text)) return false;
+  moderation.linkAttempts++;
   client.linkAttempts = (client.linkAttempts || []).filter(t => now - t < LINK_WINDOW_MS);
   client.linkAttempts.push(now);
   if (client.linkAttempts.length >= LINK_MAX_ATTEMPTS) {
-    client.linkRestrictUntil = now + LINK_RESTRICT_MS;
+    moderation.linkRestrictions++;
+    const count = client.linkAttempts.length;
     client.linkAttempts = [];
+    restrictClient(client, LINK_RESTRICT_MS, 'link', count);
     send(client, { type: 'link_blocked', restricted: true,
       retrySeconds: Math.ceil(LINK_RESTRICT_MS / 1000) });
   } else {
@@ -816,13 +836,124 @@ function linkGuard(client, text) {
   return true;
 }
 
+// ---------- moderation: restriction / admin control (no chat content) ----------
+const REPORT_LIMIT = Number(process.env.REPORT_LIMIT) || 5;
+const REPORT_RESTRICT_MS = Number(process.env.REPORT_RESTRICT_MS) || 30 * 60 * 1000;
+function restrictClient(client, ms, reason, count) {
+  client.restrictUntil = Date.now() + ms;
+  client.restrictReason = reason;
+  client.restrictCount = count || 0;
+  if (reason === 'link') client.linkRestrictUntil = client.restrictUntil;
+  send(client, { type: 'restricted', reason, count: client.restrictCount,
+    retrySeconds: Math.ceil(ms / 1000) });
+}
+function isRestricted(client) {
+  return Math.max(client.restrictUntil || 0, client.linkRestrictUntil || 0) > Date.now();
+}
+function restrictedRetrySeconds(client) {
+  return Math.max(0, Math.ceil((Math.max(client.restrictUntil || 0, client.linkRestrictUntil || 0) - Date.now()) / 1000));
+}
+function recordReport(reporter, target) {
+  if (!target || reporter.id === target.id) return;
+  if (!target.reportedBy) target.reportedBy = new Set();
+  if (target.reportedBy.has(reporter.id)) return; // distinct reporters only
+  target.reportedBy.add(reporter.id);
+  target.reports = target.reportedBy.size;
+  moderation.reports++;
+  if (target.reports >= REPORT_LIMIT && !isRestricted(target)) {
+    moderation.reportRestrictions++;
+    restrictClient(target, REPORT_RESTRICT_MS, 'reports', target.reports);
+    leavePartner(target, 'restricted');
+    leaveGroup(target);
+  }
+}
+function broadcastSiteState() {
+  for (const c of clients.values()) send(c, { type: 'site_state', ...siteState });
+}
+function adminUserInfo(c) {
+  return { id: c.id, codename: c.codename || 'Stranger', avatar: c.avatar || '🙂',
+    nickname: c.nickname || 'Stranger', mode: c.mode || 'text', country: c.country || '',
+    campus: !!c.campus, chatting: !!c.partnerId, waiting: waiting.includes(c.id),
+    inGroup: groupMembers.has(c.id), reports: c.reports || 0,
+    linkAttempts: (c.linkAttempts || []).length,
+    restricted: isRestricted(c), restrictReason: c.restrictReason || '',
+    restrictCount: c.restrictCount || 0, retrySeconds: restrictedRetrySeconds(c) };
+}
+function adminUsers() { return [...clients.values()].map(adminUserInfo); }
+function adminRooms() {
+  const seen = new Set(), rooms = [];
+  for (const c of clients.values()) {
+    if (!c.partnerId || seen.has(c.id)) continue;
+    const partner = clients.get(c.partnerId);
+    if (!partner) continue;
+    seen.add(c.id); seen.add(partner.id);
+    rooms.push({ id: c.id, a: adminUserInfo(c), b: adminUserInfo(partner),
+      mode: c.mode || 'text', campus: !!(c.campus && partner.campus) });
+  }
+  return rooms;
+}
+function adminRestricted() {
+  return [...clients.values()].filter(isRestricted).map(adminUserInfo);
+}
+function adminAction(body) {
+  const action = String(body.action || '');
+  const target = body.peerId ? clients.get(String(body.peerId)) : null;
+  switch (action) {
+    case 'announcement':
+      siteState.announcement = cleanText(body.text, 300);
+      broadcastSiteState(); return { ok: true, siteState };
+    case 'announcement_clear':
+      siteState.announcement = ''; broadcastSiteState(); return { ok: true, siteState };
+    case 'maintenance':
+      siteState.maintenance = body.on === true;
+      siteState.maintenanceMsg = cleanText(body.text, 300);
+      broadcastSiteState(); return { ok: true, siteState };
+    case 'group_clear':
+      groupBroadcast({ type: 'group_clear' });
+      return { ok: true };
+    case 'end_room': {
+      if (!target) return { ok: false, error: 'not_found' };
+      const partner = target.partnerId ? clients.get(target.partnerId) : null;
+      leavePartner(target, 'admin_ended');
+      send(target, { type: 'admin_ended' });
+      if (partner) send(partner, { type: 'admin_ended' });
+      return { ok: true };
+    }
+    case 'disconnect': {
+      if (!target) return { ok: false, error: 'not_found' };
+      send(target, { type: 'admin_disconnected' });
+      leaveGroup(target); leavePartner(target, 'admin_disconnected');
+      try { target.ws.close(4002, 'admin'); } catch {}
+      return { ok: true };
+    }
+    case 'restrict': {
+      if (!target) return { ok: false, error: 'not_found' };
+      const mins = Math.max(1, Math.min(1440, Math.round(Number(body.minutes) || 30)));
+      restrictClient(target, mins * 60 * 1000, 'admin', target.reports || 0);
+      leavePartner(target, 'restricted'); leaveGroup(target);
+      return { ok: true };
+    }
+    case 'unban': {
+      if (!target) return { ok: false, error: 'not_found' };
+      target.restrictUntil = 0; target.linkRestrictUntil = 0;
+      target.restrictReason = ''; target.restrictCount = 0; target.linkAttempts = [];
+      send(target, { type: 'unrestricted' });
+      return { ok: true };
+    }
+    default: return { ok: false, error: 'unknown_action' };
+  }
+}
+
 // ---------- live overview (REAL numbers only, never faked) ----------
 function overviewStats() {
   let chatting = 0;
   for (const c of clients.values()) if (c.partnerId) chatting++;
   const pairs = Math.floor(chatting / 2);
+  let campusOnline = 0;
+  for (const c of clients.values()) if (c.campus) campusOnline++;
   return {
     online: clients.size,
+    campusOnline, worldOnline: clients.size - campusOnline,
     chatting,
     activeRooms: pairs + codeRooms.size + (groupMembers.size ? 1 : 0),
     groupMembers: groupMembers.size,
@@ -918,12 +1049,13 @@ wss.on('connection', (ws, req) => {
     codeRoom: '', inGroup: false,
     fallbackWorld: false, fallbackScope: 'world', campusStay: false,
     campusFallbackTimer: null, campusFallbackOfferTimer: null,
-    reports: 0, linkAttempts: [], linkRestrictUntil: 0,
+    reports: 0, reportedBy: new Set(), linkAttempts: [], linkRestrictUntil: 0,
+    restrictUntil: 0, restrictReason: '', restrictCount: 0,
     lastMsgAt: 0,
     msgWindow: []
   };
   clients.set(client.id, client);
-  send(client, { type: 'hello', id: client.id, detectedCountry: client.country, online: clients.size, stats: overviewStats() });
+  send(client, { type: 'hello', id: client.id, detectedCountry: client.country, online: clients.size, stats: overviewStats(), siteState: { ...siteState } });
 
   ws.on('message', raw => {
     let msg;
@@ -935,6 +1067,8 @@ wss.on('connection', (ws, req) => {
 
     switch (msg.type) {
       case 'find': {
+        if (siteState.maintenance) { send(client, { type: 'maintenance', text: siteState.maintenanceMsg }); break; }
+        if (isRestricted(client)) { send(client, { type: 'restricted', reason: client.restrictReason || 'admin', count: client.restrictCount || 0, retrySeconds: restrictedRetrySeconds(client) }); break; }
         leaveGroup(client);
         leavePartner(client, 'skipped');
         client.nickname = String(msg.nickname || 'Stranger').slice(0, 24) || 'Stranger';
@@ -1094,9 +1228,8 @@ wss.on('connection', (ws, req) => {
         if (client.aiPartner) { aiSay(client, AI_TEXT[client.lang === 'bn' ? 'bn' : 'en'].reportNote, 500); break; }
         if (partner) {
           client.blocked.add(partner.id);
-          partner.reports += 1;
-          // basic abuse throttle: many reports -> disconnect that connection
-          if (partner.reports >= 5) { try { partner.ws.close(4001, 'reported'); } catch {} }
+          moderation.blocks++;
+          recordReport(client, partner);
         }
         leavePartner(client, 'reported');
         send(client, { type: 'reported' });
@@ -1104,7 +1237,7 @@ wss.on('connection', (ws, req) => {
       }
       case 'block': {
         if (client.aiPartner) { aiSay(client, AI_TEXT[client.lang === 'bn' ? 'bn' : 'en'].reportNote, 500); break; }
-        if (partner) client.blocked.add(partner.id);
+        if (partner) { client.blocked.add(partner.id); moderation.blocks++; }
         leavePartner(client, 'blocked');
         send(client, { type: 'blocked' });
         break;
@@ -1112,6 +1245,8 @@ wss.on('connection', (ws, req) => {
 
       case 'stats': sendStats(client); break;
       case 'code_create': {
+        if (siteState.maintenance) { send(client, { type: 'maintenance', text: siteState.maintenanceMsg }); break; }
+        if (isRestricted(client)) { send(client, { type: 'restricted', reason: client.restrictReason || 'admin', count: client.restrictCount || 0, retrySeconds: restrictedRetrySeconds(client) }); break; }
         leaveGroup(client); leavePartner(client, 'left');
         prepCampusText(client, msg);
         const code = makeCode();
@@ -1132,6 +1267,8 @@ wss.on('connection', (ws, req) => {
       }
       case 'code_cancel': clearCodeRoom(client, false); send(client, { type: 'code_cancelled' }); break;
       case 'code_join': {
+        if (siteState.maintenance) { send(client, { type: 'maintenance', text: siteState.maintenanceMsg }); break; }
+        if (isRestricted(client)) { send(client, { type: 'restricted', reason: client.restrictReason || 'admin', count: client.restrictCount || 0, retrySeconds: restrictedRetrySeconds(client) }); break; }
         const code = String(msg.code || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
         const room = codeRooms.get(code);
         if (!room) { send(client, { type: 'code_error', reason: 'not_found' }); break; }
@@ -1156,6 +1293,8 @@ wss.on('connection', (ws, req) => {
         break;
       }
       case 'group_join': {
+        if (siteState.maintenance) { send(client, { type: 'maintenance', text: siteState.maintenanceMsg }); break; }
+        if (isRestricted(client)) { send(client, { type: 'restricted', reason: client.restrictReason || 'admin', count: client.restrictCount || 0, retrySeconds: restrictedRetrySeconds(client) }); break; }
         leavePartner(client, 'left');
         prepCampusText(client, msg);
         if (!groupMembers.has(client.id)) {
@@ -1190,8 +1329,8 @@ wss.on('connection', (ws, req) => {
         const target = clients.get(String(msg.peerId || ''));
         if (target) {
           client.blocked.add(target.id);
-          target.reports += 1;
-          if (target.reports >= 5) { try { target.ws.close(4001, 'reported'); } catch {} }
+          moderation.blocks++;
+          recordReport(client, target);
         }
         send(client, { type: 'group_reported', peerId: String(msg.peerId || '') });
         break;

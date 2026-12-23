@@ -19,6 +19,24 @@
     <p class="small" id="keyStatus" hidden></p>
   </form>
   <div id="adminBody" hidden>
+    <div class="card"><h3>🔴 Live এখন / Live now</h3><div id="live"></div>
+      <p class="small">Chat-এর লেখা এখানে দেখা যায় না, জমাও থাকে না। No chat content is shown or stored.</p>
+      <button type="button" class="ghost" id="refreshBtn">🔄 Refresh</button></div>
+    <div class="card"><h3>🎛️ Control / নিয়ন্ত্রণ</h3>
+      <label class="field"><span>📣 Announcement / ঘোষণা (সাইটে দেখাবে)</span>
+        <input id="announceInput" maxlength="300"></label>
+      <button type="button" class="primary" id="announceBtn">ঘোষণা দিন / Set announcement</button>
+      <button type="button" class="ghost" id="announceClearBtn">মুছুন / Clear</button>
+      <label class="field"><span>🛠️ Maintenance message</span>
+        <input id="maintInput" maxlength="300"></label>
+      <button type="button" class="danger" id="maintOnBtn">Maintenance চালু / Turn ON</button>
+      <button type="button" class="primary" id="maintOffBtn">Maintenance বন্ধ / Turn OFF</button>
+      <p class="small" id="siteStateNow"></p>
+      <button type="button" class="ghost" id="groupClearBtn">🧹 Group message মুছুন / Clear group messages</button>
+    </div>
+    <div class="card"><h3>👥 Online users / এখন online</h3><div id="users"></div></div>
+    <div class="card"><h3>💬 Active rooms / চলমান chat</h3><div id="rooms"></div></div>
+    <div class="card"><h3>⛔ Restricted / সাময়িক বন্ধ</h3><div id="restricted"></div></div>
     <div class="card"><h3>📊 Visitor হিসাব / Visitor analytics</h3><div id="analytics"></div>
       <p class="small">শুধু সংখ্যা — নাম, IP বা ব্যক্তিগত তথ্য রাখা হয় না। Counts only — no names, IPs or personal data.</p></div>
     <div class="card"><h3>Rating summary / সারসংক্ষেপ</h3><div id="summary"></div></div>
@@ -69,6 +87,47 @@ async function load() {
     '<p>🎓 Campus chat (শ্রীপুর সরকারি কলেজ): <b>' + (a.campusChats || 0) + '</b></p>' +
     '<p>Programme: ' + agg(a.programs) + '</p>' +
     '<p>Mood: ' + agg(a.moods) + '</p>';
+  const live = d.live || {}, mod = d.moderation || {}, ss = d.siteState || {};
+  $('live').innerHTML = '<div class="statGrid">' +
+    '<div class="stat"><b>' + (live.online || 0) + '</b><span>Online</span></div>' +
+    '<div class="stat"><b>' + (live.chatting || 0) + '</b><span>Chat-এ আছে<br>Chatting</span></div>' +
+    '<div class="stat"><b>' + (live.activeRooms || 0) + '</b><span>Active rooms</span></div>' +
+    '<div class="stat"><b>' + (live.groupMembers || 0) + '</b><span>Group members</span></div>' +
+    '<div class="stat"><b>' + (live.campusOnline || 0) + '</b><span>🎓 Campus online</span></div>' +
+    '<div class="stat"><b>' + (live.worldOnline || 0) + '</b><span>🌍 World online</span></div></div>' +
+    '<p>Link চেষ্টা / Link attempts: <b>' + (mod.linkAttempts || 0) + '</b> · Link restriction: <b>' +
+    (mod.linkRestrictions || 0) + '</b> · Report: <b>' + (mod.reports || 0) + '</b> · Block: <b>' +
+    (mod.blocks || 0) + '</b> · Report restriction: <b>' + (mod.reportRestrictions || 0) + '</b></p>';
+  $('siteStateNow').textContent = 'এখন / Now: announcement=' + (ss.announcement || '—') +
+    ' · maintenance=' + (ss.maintenance ? 'ON' : 'OFF') + (ss.maintenanceMsg ? ' (' + ss.maintenanceMsg + ')' : '');
+  if (document.activeElement !== $('announceInput')) $('announceInput').value = ss.announcement || '';
+  if (document.activeElement !== $('maintInput')) $('maintInput').value = ss.maintenanceMsg || '';
+  const userLine = u => esc(u.avatar || '🙂') + ' <b>' + esc(u.codename) + '</b>' +
+    (u.country ? ' · ' + esc(u.country) : '') + ' · ' + esc(u.mode) +
+    (u.campus ? ' · 🎓 campus' : ' · 🌍 world') +
+    (u.chatting ? ' · chatting' : u.waiting ? ' · waiting' : '') + (u.inGroup ? ' · group' : '') +
+    ' · report ' + (u.reports || 0);
+  $('users').innerHTML = (d.users || []).length ? d.users.map(u =>
+    '<div class="listitem">' + userLine(u) + '<br>' +
+    '<button type="button" class="ghost" data-act="restrict" data-id="' + esc(u.id) + '">⛔ Restrict 30m</button> ' +
+    '<button type="button" class="ghost" data-act="disconnect" data-id="' + esc(u.id) + '">🔌 Disconnect</button></div>').join('')
+    : '<p class="small">কেউ online নেই। Nobody online.</p>';
+  $('rooms').innerHTML = (d.rooms || []).length ? d.rooms.map(r =>
+    '<div class="listitem">' + userLine(r.a) + '<br>↔ ' + userLine(r.b) + '<br>' +
+    '<button type="button" class="ghost" data-act="end_room" data-id="' + esc(r.id) + '">⏹️ Chat শেষ করুন / End chat</button></div>').join('')
+    : '<p class="small">কোনো active chat নেই। No active chats.</p>';
+  $('restricted').innerHTML = (d.restricted || []).length ? d.restricted.map(u =>
+    '<div class="listitem">' + userLine(u) + '<br>কারণ/Reason: <b>' + esc(u.restrictReason || '') +
+    '</b> · count ' + (u.restrictCount || 0) + ' · বাকি/left ' + Math.ceil((u.retrySeconds || 0) / 60) + ' min<br>' +
+    '<button type="button" class="primary" data-act="unban" data-id="' + esc(u.id) + '">✅ Unban</button></div>').join('')
+    : '<p class="small">কেউ restricted নেই। Nobody restricted.</p>';
+  document.querySelectorAll('[data-act]').forEach(b => b.onclick = async () => {
+    const labels = { restrict: 'এই user-কে 30 মিনিট restrict করবেন?', disconnect: 'এই user-কে disconnect করবেন?',
+      end_room: 'এই chat শেষ করবেন?', unban: 'এই user-এর restriction তুলবেন?' };
+    if (!confirm(labels[b.dataset.act] || 'নিশ্চিত?')) return;
+    await adminAction({ action: b.dataset.act, peerId: b.dataset.id, minutes: 30 });
+    load();
+  });
   const tags = Object.entries(d.summary.tags || {}).map(([k, v]) => esc(k) + ': ' + v).join(' · ') || '—';
   $('summary').innerHTML = d.summary.count
     ? '<b>' + stars(Math.round(d.summary.average)) + ' ' + d.summary.average + '</b> (' + d.summary.count + ' reviews)<br><span class="small">' + tags + '</span>'
@@ -90,6 +149,21 @@ async function load() {
     load();
   });
 }
+async function adminAction(body) {
+  const r = await fetch('/api/admin/action', { method: 'POST',
+    headers: { 'x-admin-key': adminKey, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body) });
+  return r.json().catch(() => ({}));
+}
+$('refreshBtn').onclick = () => load();
+$('announceBtn').onclick = async () => { await adminAction({ action: 'announcement', text: $('announceInput').value }); load(); };
+$('announceClearBtn').onclick = async () => { await adminAction({ action: 'announcement_clear' }); load(); };
+$('maintOnBtn').onclick = async () => { if (!confirm('Maintenance চালু করলে নতুন chat শুরু হবে না। নিশ্চিত?')) return;
+  await adminAction({ action: 'maintenance', on: true, text: $('maintInput').value }); load(); };
+$('maintOffBtn').onclick = async () => { await adminAction({ action: 'maintenance', on: false, text: '' }); load(); };
+$('groupClearBtn').onclick = async () => { if (!confirm('Group-এর সব message সবার screen থেকে মুছবেন?')) return;
+  await adminAction({ action: 'group_clear' }); load(); };
+setInterval(() => { if (adminKey && !$('adminBody').hidden) load(); }, 15000);
 $('keyForm').onsubmit = e => { e.preventDefault(); adminKey = $('keyInput').value.trim(); load(); };
 if (adminKey) { $('keyInput').value = adminKey; load(); }
 </script>

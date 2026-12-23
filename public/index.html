@@ -28,6 +28,7 @@
     <p class="splash-note">পরে উপর থেকে বদলানো যাবে · You can change it later</p>
   </div>
 </div>
+<div id="ticker" class="ticker" aria-label="Notice"><div id="tickerTrack" class="tickerTrack"></div></div>
 <header class="topbar">
   <div class="brand"><span class="logo">H</span> HelloStranger</div>
   <div class="topright"><button type="button" id="shieldBtn" class="iconbtn shieldBtn" aria-label="Rules">🛡️</button><select id="langSelect" aria-label="Language"><option value="en">English</option><option value="bn">বাংলা</option></select><div class="online"><span class="dot"></span><span id="onlineCount">online</span></div></div>
@@ -41,6 +42,8 @@
 </nav>
 
 <main>
+  <div id="announceBanner" class="announceBanner" hidden></div>
+  <div id="maintenanceBanner" class="maintenanceBanner" hidden></div>
   <!-- HOME -->
   <section id="view-home" class="view">
     <h1 class="worldOnly" data-i18n="h1">Two people. One hello.</h1>
@@ -183,16 +186,17 @@
     </div>
     <label class="row speedRow"><span><span data-i18n="speedLabel">⏱️ Speed আড্ডা (5 minutes)</span><small data-i18n="speedNote">If both of you turn this on, the chat runs for 5 minutes, then you can extend or move to the next person.</small></span>
       <input type="checkbox" id="speedToggle" class="switch"></label>
-    <label class="check ageCheckRow"><input type="checkbox" id="ageCheck"> <span><span data-i18n="agePre">I am 18+ and I agree to all the </span><button type="button" id="rulesToggle" class="rulesLink" data-i18n="ageRules" aria-expanded="false" aria-controls="rulesDetails">rules</button><span data-i18n="agePost"></span></span></label>
+    <label class="check ageCheckRow" id="ageCheckRow"><input type="checkbox" id="ageCheck"> <span><span data-i18n="agePre">I am 18+ and I agree to all the </span><button type="button" id="rulesToggle" class="rulesLink" data-i18n="ageRules" aria-expanded="false" aria-controls="rulesDetails">rules</button><span data-i18n="agePost"></span><small class="ageHint" id="ageHint" data-i18n="ageHint">👆 Tick here first, then press Start</small></span></label>
     <div class="rulesCard" id="rulesDetails" aria-label="Rules" hidden>
       <h2 data-i18n="rulesTitle">🤝 Our simple rules</h2>
       <ul class="rulesList">
         <li><b>18+</b><span data-i18n="rule18">Adults only. If you are younger, please do not use HelloStranger.</span></li>
         <li><b data-i18n="ruleRespectTag">RESPECT</b><span data-i18n="ruleRespect">Be kind. No harassment, threats, bullying or hate.</span></li>
         <li><b data-i18n="ruleCleanTag">CLEAN</b><span data-i18n="ruleClean">No sexual content. Do not send it or ask for it.</span></li>
-        <li><b data-i18n="rulePrivateTag">PRIVATE</b><span data-i18n="rulePrivate">Keep phone numbers, links, social accounts and your address to yourself.</span></li>
+        <li><b data-i18n="rulePrivateTag">PRIVATE</b><span data-i18n="rulePrivate">Please do not share personal information — your name, phone number, address, social accounts or passwords — with anyone here.</span></li>
         <li><b data-i18n="ruleNoAdsTag">NO ADS</b><span data-i18n="ruleNoAds">No promoting, selling, scams or anything illegal.</span></li>
         <li><b data-i18n="ruleReportTag">REPORT</b><span data-i18n="ruleReport">Report rule-breakers. Reporting blocks that person and stops you being matched with them again.</span></li>
+      <li><b data-i18n="ruleLiabilityTag">YOUR SAFETY</b><span data-i18n="ruleLiability">If you share personal information and face any problem because of it, the website authority will not be responsible.</span></li>
       </ul>
       <p class="small" data-i18n="rulesNote">Chats are relayed only and are not stored on our server — not even reported chats are saved.</p>
     </div>
@@ -446,6 +450,11 @@
         <input type="checkbox" id="sounds" class="switch" checked></label>
       <label class="row"><span><span data-i18n="dark">Dark mode</span><small data-i18n="darkNote">Light text on a dark page.</small></span>
         <input type="checkbox" id="darkMode" class="switch" checked></label>
+    </div>
+    <div class="card">
+      <h3 data-i18n="blockListTitle">🚫 Block list</h3>
+      <p class="small" data-i18n="blockListNote">People you blocked will not be matched with you again. Saved only in this browser.</p>
+      <div id="blockList"></div>
     </div>
     <button id="backToChat" class="primary big" data-i18n="backChat">💬 Back to the chat</button>
   </section>
