@@ -1,0 +1,17 @@
+{
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "description": "HelloStranger - anonymous one-to-one chat with consent-based audio/video calls. No sign-up.",
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "UNLICENSED",
+  "main": "server.js",
+  "name": "hellostranger",
+  "private": true,
+  "scripts": {
+    "start": "node server.js"
+  },
+  "version": "1.0.0"
+}

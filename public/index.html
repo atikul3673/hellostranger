@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HelloStranger — Talk to a stranger. No sign-up.</title>
+<meta name="description" content="HelloStranger: press start and chat one-to-one with a random stranger anywhere in the world. No account, no profile. Text first, audio or video call only if you both agree.">
+<meta property="og:title" content="HelloStranger — Talk to a stranger">
+<meta property="og:description" content="No sign-up. One random stranger, one chat. Call only with both sides' consent.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%23ffb020'/%3E%3Ctext x='50' y='66' font-size='52' text-anchor='middle' font-family='Arial' font-weight='bold'%3EH%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="logo">H</span> HelloStranger</div>
+  <div class="online"><span class="dot"></span><span id="onlineCount">online</span></div>
+</header>
+
+<nav class="tabs" id="tabs" hidden>
+  <button data-tab="chat" class="tab active">💬 Chat</button>
+  <button data-tab="friends" class="tab">👥 Friends</button>
+  <button data-tab="history" class="tab">🕘 History</button>
+  <button data-tab="settings" class="tab">⚙️ Settings</button>
+</nav>
+
+<main>
+  <!-- HOME -->
+  <section id="view-home" class="view">
+    <h1>Two people.<br>One hello.</h1>
+    <p class="lead">Press start and you're talking to someone new, anywhere in the world. No account, no profile, and your messages are never stored on our server.</p>
+    <ul class="points">
+      <li>✍️ Text first, no sign-up</li>
+      <li>📞 Audio / video call only if <b>both</b> of you agree</li>
+      <li>🎮 Games inside the chat</li>
+      <li>⏭️ Skip whenever you like</li>
+    </ul>
+    <label class="field">Your nickname (optional)
+      <input id="nickname" maxlength="24" placeholder="Stranger" autocomplete="off">
+    </label>
+    <label class="field">Your country (if not detected)
+      <select id="countrySelect"></select>
+    </label>
+    <label class="check"><input type="checkbox" id="ageCheck"> I am 18 or older and I agree to be kind and keep personal details private.</label>
+    <button id="startBtn" class="primary big">▶ Start chatting</button>
+    <p class="small">Adults only (18+). Never share your phone number, address, passwords or money details with a stranger.</p>
+    <div class="faq">
+      <h2>Questions</h2>
+      <details><summary>Do I need an account?</summary><p>No. No sign-up, no name, no profile. Open the page, press start and say hi.</p></details>
+      <details><summary>Are my chats saved?</summary><p>Messages pass between the two of you and are never stored on the server. If you allow it in Settings, chats stay in your own browser for 7 days.</p></details>
+      <details><summary>How do calls work?</summary><p>Chat first. If one person taps audio or video, the other gets a request. The call starts only if they accept.</p></details>
+      <details><summary>What if someone is rude?</summary><p>Press Skip, or Report / Block. You will not be matched with someone you reported or blocked again.</p></details>
+    </div>
+  </section>
+
+  <!-- CHAT -->
+  <section id="view-chat" class="view" hidden>
+    <div class="peerbar">
+      <button id="backBtn" class="iconbtn" aria-label="Back">‹</button>
+      <div class="peerinfo">
+        <div id="peerTitle">Finding someone…</div>
+        <div id="peerSub" class="small">🔒 Not stored on server</div>
+      </div>
+      <button id="audioBtn" class="iconbtn callbtn" title="Request audio call" disabled>☎️</button>
+      <button id="videoBtn" class="iconbtn callbtn" title="Request video call" disabled>🎥</button>
+      <button id="keepBtn" class="iconbtn" title="Keep in touch" disabled>🤝</button>
+      <button id="reportBtn" class="iconbtn" title="Report" disabled>🚩</button>
+      <button id="shareBtn" class="iconbtn" title="Share">↗</button>
+    </div>
+
+    <div id="callBox" hidden>
+      <video id="remoteVideo" autoplay playsinline></video>
+      <video id="localVideo" autoplay playsinline muted></video>
+      <div id="callStatus">Calling…</div>
+      <div class="callcontrols">
+        <button id="muteBtn">🎙️ Mute</button>
+        <button id="camBtn">📷 Camera off</button>
+        <button id="endCallBtn" class="danger">End call</button>
+      </div>
+    </div>
+
+    <div id="messages" aria-live="polite"></div>
+    <div id="typing" class="small" hidden>Stranger is typing…</div>
+    <div id="gameBox" hidden></div>
+
+    <div id="gameMenu" hidden>
+      <div class="gm-title">Invite them to play</div>
+      <button data-game="thisorthat">🤔 This or that<small>Quick picks: do you match?</small></button>
+      <button data-game="wyr">⚖️ Would you rather<small>See if you two agree</small></button>
+      <button data-game="ttt">⭕ Tic-tac-toe<small>Three in a line wins</small></button>
+      <button data-game="rps">✊ Rock paper scissors<small>Both pick, then reveal</small></button>
+    </div>
+
+    <form id="composer">
+      <button type="button" id="skipBtn">Skip</button>
+      <button type="button" id="gameBtn" aria-label="Games">🎮</button>
+      <input id="msgInput" placeholder="Say something…" maxlength="2000" autocomplete="off" disabled>
+      <button type="submit" id="sendBtn" class="primary" disabled>➤</button>
+    </form>
+  </section>
+
+  <!-- FRIENDS -->
+  <section id="view-friends" class="view" hidden>
+    <h2>Friends</h2>
+    <p class="small">People you both chose to keep in touch with. Saved only in this browser — no account needed.</p>
+    <div id="friendsList"></div>
+  </section>
+
+  <!-- HISTORY -->
+  <section id="view-history" class="view" hidden>
+    <h2>History</h2>
+    <p class="small">Your recent chats in this browser (7 days). Never on our server.</p>
+    <div id="historyList"></div>
+    <button id="clearHistory" class="ghost">Clear history</button>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="view-settings" class="view" hidden>
+    <h2>Chat settings</h2>
+    <p class="small">Who you meet and your country count from your next chat. This one stays as it is.</p>
+    <div class="card">
+      <h3>Who you meet</h3>
+      <label class="field">Who to meet
+        <select id="meetSelect"><option value="anyone">Anyone, anywhere</option></select>
+      </label>
+      <label class="row"><span>Show my country<small>People you meet see your country, never more.</small></span>
+        <input type="checkbox" id="showCountry" class="switch" checked></label>
+    </div>
+    <div class="card">
+      <h3>Passport</h3>
+      <p id="passport" class="small">Countries you have met: 0</p>
+    </div>
+    <div class="card">
+      <h3>History</h3>
+      <label class="row"><span>Save chats in History<small>Your chats stay in this browser for 7 days, never on our servers.</small></span>
+        <input type="checkbox" id="saveHistory" class="switch" checked></label>
+    </div>
+    <div class="card">
+      <h3>This device</h3>
+      <label class="row"><span>Sounds<small>A chime when someone is found or writes.</small></span>
+        <input type="checkbox" id="sounds" class="switch" checked></label>
+      <label class="row"><span>Dark mode<small>Light text on a dark page.</small></span>
+        <input type="checkbox" id="darkMode" class="switch" checked></label>
+    </div>
+    <button id="backToChat" class="primary big">💬 Back to the chat</button>
+  </section>
+</main>
+
+<div id="modal" hidden><div class="modalcard" id="modalCard"></div></div>
+
+<footer>
+  <div>HelloStranger — be kind, stay safe. Adults only (18+).</div>
+  <div class="small">Developer: MD ATIKUL ISLAM · atikul3673@gmail.com</div>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>
