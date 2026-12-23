@@ -67,18 +67,6 @@
         <p class="small" data-i18n="campusMatchNote">Campus mode matches you only with others who also chose campus mode. Same programme is preferred first.</p>
       </div>
     </div>
-    <div class="rulesCard" aria-label="Rules">
-      <h2 data-i18n="rulesTitle">🤝 Our simple rules</h2>
-      <ul class="rulesList">
-        <li><b>18+</b><span data-i18n="rule18">Adults only. If you are younger, please do not use HelloStranger.</span></li>
-        <li><b data-i18n="ruleRespectTag">RESPECT</b><span data-i18n="ruleRespect">Be kind. No harassment, threats, bullying or hate.</span></li>
-        <li><b data-i18n="ruleCleanTag">CLEAN</b><span data-i18n="ruleClean">No sexual content. Do not send it or ask for it.</span></li>
-        <li><b data-i18n="rulePrivateTag">PRIVATE</b><span data-i18n="rulePrivate">Keep phone numbers, links, social accounts and your address to yourself.</span></li>
-        <li><b data-i18n="ruleNoAdsTag">NO ADS</b><span data-i18n="ruleNoAds">No promoting, selling, scams or anything illegal.</span></li>
-        <li><b data-i18n="ruleReportTag">REPORT</b><span data-i18n="ruleReport">Report rule-breakers. Reporting blocks that person and stops you being matched with them again.</span></li>
-      </ul>
-      <p class="small" data-i18n="rulesNote">Chats are relayed only and are not stored on our server — not even reported chats are saved.</p>
-    </div>
     <label class="field"><span data-i18n="nickname">Your nickname (optional)</span>
       <input id="nickname" maxlength="24" placeholder="Stranger" autocomplete="off">
     </label>
@@ -121,7 +109,19 @@
     </div>
     <label class="row speedRow"><span><span data-i18n="speedLabel">⏱️ Speed আড্ডা (5 minutes)</span><small data-i18n="speedNote">If both of you turn this on, the chat runs for 5 minutes, then you can extend or move to the next person.</small></span>
       <input type="checkbox" id="speedToggle" class="switch"></label>
-    <label class="check"><input type="checkbox" id="ageCheck"> <span data-i18n="age">I am 18 or older and I agree to be kind and keep personal details private.</span></label>
+    <label class="check ageCheckRow"><input type="checkbox" id="ageCheck"> <span><span data-i18n="agePre">I am 18+ and I agree to all the </span><button type="button" id="rulesToggle" class="rulesLink" data-i18n="ageRules" aria-expanded="false" aria-controls="rulesDetails">rules</button><span data-i18n="agePost"></span></span></label>
+    <div class="rulesCard" id="rulesDetails" aria-label="Rules" hidden>
+      <h2 data-i18n="rulesTitle">🤝 Our simple rules</h2>
+      <ul class="rulesList">
+        <li><b>18+</b><span data-i18n="rule18">Adults only. If you are younger, please do not use HelloStranger.</span></li>
+        <li><b data-i18n="ruleRespectTag">RESPECT</b><span data-i18n="ruleRespect">Be kind. No harassment, threats, bullying or hate.</span></li>
+        <li><b data-i18n="ruleCleanTag">CLEAN</b><span data-i18n="ruleClean">No sexual content. Do not send it or ask for it.</span></li>
+        <li><b data-i18n="rulePrivateTag">PRIVATE</b><span data-i18n="rulePrivate">Keep phone numbers, links, social accounts and your address to yourself.</span></li>
+        <li><b data-i18n="ruleNoAdsTag">NO ADS</b><span data-i18n="ruleNoAds">No promoting, selling, scams or anything illegal.</span></li>
+        <li><b data-i18n="ruleReportTag">REPORT</b><span data-i18n="ruleReport">Report rule-breakers. Reporting blocks that person and stops you being matched with them again.</span></li>
+      </ul>
+      <p class="small" data-i18n="rulesNote">Chats are relayed only and are not stored on our server — not even reported chats are saved.</p>
+    </div>
     <button id="startBtn" class="primary big" data-i18n="start">▶ Start chatting</button>
     <p class="small" data-i18n="warn">Adults only (18+). Never share your phone number, address, passwords or money details with a stranger.</p>
 
