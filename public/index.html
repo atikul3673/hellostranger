@@ -30,7 +30,7 @@
 </div>
 <header class="topbar">
   <div class="brand"><span class="logo">H</span> HelloStranger</div>
-  <div class="topright"><select id="langSelect" aria-label="Language"><option value="en">English</option><option value="bn">বাংলা</option></select><div class="online"><span class="dot"></span><span id="onlineCount">online</span></div></div>
+  <div class="topright"><button type="button" id="shieldBtn" class="iconbtn shieldBtn" aria-label="Rules">🛡️</button><select id="langSelect" aria-label="Language"><option value="en">English</option><option value="bn">বাংলা</option></select><div class="online"><span class="dot"></span><span id="onlineCount">online</span></div></div>
 </header>
 
 <nav class="tabs" id="tabs" hidden>
@@ -43,9 +43,9 @@
 <main>
   <!-- HOME -->
   <section id="view-home" class="view">
-    <h1 data-i18n="h1">Two people. One hello.</h1>
-    <p class="lead" data-i18n="lead">Press start and you're talking to someone new, anywhere in the world. No account, no profile, and your messages are never stored on our server.</p>
-    <ul class="points">
+    <h1 class="worldOnly" data-i18n="h1">Two people. One hello.</h1>
+    <p class="lead worldOnly" data-i18n="lead">Press start and you're talking to someone new, anywhere in the world. No account, no profile, and your messages are never stored on our server.</p>
+    <ul class="points worldOnly">
       <li data-i18n="p1">✍️ Text first, no sign-up</li>
       <li data-i18n="p2">📞 Audio / video call only if both of you agree</li>
       <li data-i18n="p3">🎮 Games inside the chat</li>
@@ -65,6 +65,71 @@
       <p class="campusSub" data-i18n="campusSub">Sreepur Government College students — chat anonymously with your own campus.</p>
       <p class="campusTextFirst" data-i18n="campusTextFirst">💬 Text chat first — easy for everyone. Voice/video call inside only if both agree.</p>
       <p class="small" data-i18n="campusNote">A student initiative, not an official college service. Anyone can tap in — there is no student verification, so keep personal details private.</p>
+      <p class="campusPlace" data-i18n="campusPlace">শ্রীপুর সরকারি কলেজ · গাজীপুর</p>
+      <p class="campusAffil" data-i18n="campusAffil">🎓 জাতীয় বিশ্ববিদ্যালয়ের অধিভুক্ত</p>
+      <p class="campusHeroLead" data-i18n="campusHeroLead">পরিচয় গোপন রেখে campus-এর আরেকজন শিক্ষার্থীর সঙ্গে text chat করুন।</p>
+      <div id="campusLanding" hidden>
+        <button type="button" id="campusStartBtn" class="primary big campusStart" data-i18n="campusStartChat">💬 Start Chat</button>
+        <div class="campusBtnRow">
+          <button type="button" id="campusCodeBtn" class="ghost" data-i18n="codeJoinBtn">🔑 কোড দিয়ে যুক্ত হোন</button>
+          <button type="button" id="campusRulesBtn" class="ghost" data-i18n="rulesBtn">📜 নিয়মাবলি</button>
+          <button type="button" id="campusInstallBtn" class="ghost" data-i18n="installShort">⬇️ অ্যাপ ইনস্টল</button>
+        </div>
+        <h3 class="campusSecTitle"><span data-i18n="overviewTitle">সংক্ষেপ সারাংশ</span> · Live Overview</h3>
+        <div class="overviewGrid">
+          <div class="ovCard"><span class="ovIcon">👥</span><span class="ovLabel" data-i18n="ovOnline">Online Now</span><b id="ovOnline">–</b><small data-i18n="ovOnlineSub">Live connections</small></div>
+          <div class="ovCard"><span class="ovIcon">💬</span><span class="ovLabel" data-i18n="ovChatting">Now Chatting</span><b id="ovChatting">–</b><small data-i18n="ovChattingSub">Users in chat</small></div>
+          <div class="ovCard"><span class="ovIcon">🛡️</span><span class="ovLabel" data-i18n="ovRooms">Active Rooms</span><b id="ovRooms">–</b><small data-i18n="ovRoomsSub">Chats + code + group</small></div>
+          <div class="ovCard"><span class="ovIcon">🔖</span><span class="ovLabel" data-i18n="ovSaved">Saved Chats</span><b id="ovSaved">0</b><small data-i18n="ovSavedSub">In this browser (24h)</small></div>
+        </div>
+        <p class="small" data-i18n="overviewNote">Real numbers only — never faked. Small numbers at the start are normal; invite friends to join together.</p>
+        <h3 class="campusSecTitle" data-i18n="featuresTitle">যা যা আছে</h3>
+        <div class="featureGrid">
+          <div class="feat"><span>💬</span><b data-i18n="featText">Text Chat</b><small data-i18n="featTextSub">Easy and fast, text first</small></div>
+          <div class="feat"><span>🎙️</span><b data-i18n="featVoice">Voice Call</b><small data-i18n="featVoiceSub">Only if both agree</small></div>
+          <div class="feat"><span>👥</span><b data-i18n="featCommunity">College Community</b><small data-i18n="featCommunitySub">Your own campus friends</small></div>
+          <div class="feat"><span>🎮</span><b data-i18n="featGames">Play Games</b><small data-i18n="featGamesSub">Fun together in chat</small></div>
+          <div class="feat"><span>🤖</span><b data-i18n="featAi">AI Friend Maya</b><small data-i18n="featAiSub">Outside campus, when nobody is there — clearly labelled AI, never in campus human chat</small></div>
+          <div class="feat"><span>🚫</span><b data-i18n="featNoSignup">No Sign-Up</b><small data-i18n="featNoSignupSub">No account, no profile</small></div>
+          <div class="feat"><span>🎓</span><b data-i18n="featPrograms">HSC · Honours · Degree</b><small data-i18n="featProgramsSub">For Sreepur Government College students</small></div>
+          <div class="feat"><span>🤝</span><b data-i18n="featRespect">Respect First</b><small data-i18n="featRespectSub">Do not share personal info</small></div>
+        </div>
+        <h3 class="campusSecTitle" data-i18n="howTitle">যেভাবে chat কাজ করে</h3>
+        <ol class="howSteps">
+          <li><b>01</b><span data-i18n="how1">Tick 18+ and press Start Chat — text chat begins first.</span></li>
+          <li><b>02</b><span data-i18n="how2">You meet another campus student anonymously. Same programme is preferred first.</span></li>
+          <li><b>03</b><span data-i18n="how3">Voice/video only if both agree. Skip, report or block anytime.</span></li>
+        </ol>
+        <div id="codeBox" class="codeBox">
+          <h3 class="campusSecTitle" data-i18n="codeTitle">🔑 কোড দিয়ে যুক্ত হোন</h3>
+          <p class="small" data-i18n="codeNote">Create a private code and share it with a friend, or enter a friend code for 1-1 text chat. Codes expire in 10 minutes.</p>
+          <button type="button" id="codeCreateBtn" class="primary big" data-i18n="codeCreate">Create private code</button>
+          <div id="codeCreated" hidden>
+            <div class="codeDisplay" id="codeDisplay">------</div>
+            <p class="small" id="codeExpiry"></p>
+            <div class="campusBtnRow">
+              <button type="button" id="codeCopyBtn" class="ghost" data-i18n="codeCopy">Copy code</button>
+              <button type="button" id="codeCancelBtn" class="ghost" data-i18n="cancel">Cancel</button>
+            </div>
+          </div>
+          <label class="field"><span data-i18n="codeEnterLabel">Friend code</span>
+            <input id="codeInput" maxlength="8" autocomplete="off" autocapitalize="characters" data-i18n-ph="codePh" placeholder="e.g. AB3K9P"></label>
+          <button type="button" id="codeJoinGoBtn" class="primary big" data-i18n="codeJoinGo">Join with code</button>
+          <p class="small" id="codeStatus" hidden></p>
+        </div>
+        <div class="codeBox">
+          <h3 class="campusSecTitle" data-i18n="groupTitle">👥 Campus Group Chat</h3>
+          <p class="small" data-i18n="groupNote">One public group for campus students, with codenames. Keep personal info private.</p>
+          <button type="button" id="groupEnterBtn" class="primary big" data-i18n="groupEnter">Enter group chat</button>
+        </div>
+        <div class="infoLinks">
+          <details><summary data-i18n="linkAbout">About</summary><p data-i18n="aboutText"></p></details>
+          <details><summary data-i18n="linkRules">Rules</summary><p data-i18n="rulesText"></p></details>
+          <details><summary data-i18n="linkPrivacy">Privacy</summary><p data-i18n="privacyText"></p></details>
+          <details><summary data-i18n="linkTerms">Terms</summary><p data-i18n="termsText"></p></details>
+          <details><summary data-i18n="linkHelp">Help &amp; Feedback</summary><p data-i18n="helpText"></p></details>
+        </div>
+      </div>
       <button type="button" id="campusToggleBtn" class="primary big" data-i18n="campusEnter">🎓 Enter campus mode</button>
       <div id="campusOptions" hidden>
         <div class="field"><span data-i18n="programLabel">Your programme (optional)</span>
@@ -76,20 +141,20 @@
         <p class="small" data-i18n="campusMatchNote">Campus mode matches you only with others who also chose campus mode. Same programme is preferred first.</p>
       </div>
     </div>
-    <label class="field"><span data-i18n="nickname">Your nickname (optional)</span>
+    <label class="field worldOnly"><span data-i18n="nickname">Your nickname (optional)</span>
       <input id="nickname" maxlength="24" placeholder="Stranger" autocomplete="off">
     </label>
-    <label class="field"><span data-i18n="country">Your country (if not detected)</span>
+    <label class="field worldOnly"><span data-i18n="country">Your country (if not detected)</span>
       <select id="countrySelect"></select>
     </label>
-    <div class="field"><span data-i18n="scopeLabel">Who do you want to meet?</span>
+    <div class="field worldOnly"><span data-i18n="scopeLabel">Who do you want to meet?</span>
       <div class="modeRow" role="group" aria-label="Scope">
         <button type="button" id="scopeWorldBtn" class="modeBtn" data-i18n="scopeWorld">🌍 Worldwide</button>
         <button type="button" id="scopeBdBtn" class="modeBtn" data-i18n="scopeBd">🇧🇩 Only Bangladesh</button>
       </div>
       <p class="small" data-i18n="scopeNote">Worldwide is the default. Choosing a district below switches to Only Bangladesh.</p>
     </div>
-    <div class="field"><span data-i18n="interestsLabel">Match by interests (optional)</span>
+    <div class="field worldOnly"><span data-i18n="interestsLabel">Match by interests (optional)</span>
       <div id="interestChips" class="interestChips"></div>
       <div class="interestAdd">
         <input id="interestInput" maxlength="24" data-i18n-ph="interestPh" placeholder="Add your own interest…" autocomplete="off">
@@ -97,13 +162,13 @@
       </div>
       <p class="small" data-i18n="interestsNote">We look for someone who shares an interest first, then widen after a short wait.</p>
     </div>
-    <label class="field"><span data-i18n="whoChat">Who do you want to chat with? (optional)</span>
+    <label class="field worldOnly"><span data-i18n="whoChat">Who do you want to chat with? (optional)</span>
       <select id="districtSelect"><option value="">🌍 সারা বিশ্ব / Whole world (default)</option></select>
     </label>
-    <label class="field" id="upazilaField" hidden><span data-i18n="upazila">Upazila (optional)</span>
+    <label class="field worldOnly" id="upazilaField" hidden><span data-i18n="upazila">Upazila (optional)</span>
       <select id="upazilaSelect"><option value="">সব উপজেলা / Any upazila</option></select>
     </label>
-    <p class="small" id="areaNote" data-i18n="areaNote">Default-এ সারা বিশ্বের যে কারো সঙ্গে chat হবে। জেলা/উপজেলা বাছলে আগে কাছের মানুষ খুঁজবে, না পেলে কিছুক্ষণ পর সবার সঙ্গে মিলিয়ে দেবে। জেলা/উপজেলা বাছলেই শুধু সেটা অপরজন দেখতে পাবে।</p>
+    <p class="small worldOnly" id="areaNote" data-i18n="areaNote">Default-এ সারা বিশ্বের যে কারো সঙ্গে chat হবে। জেলা/উপজেলা বাছলে আগে কাছের মানুষ খুঁজবে, না পেলে কিছুক্ষণ পর সবার সঙ্গে মিলিয়ে দেবে। জেলা/উপজেলা বাছলেই শুধু সেটা অপরজন দেখতে পাবে।</p>
     <div id="inAppBanner" class="inapp" hidden>
       <b data-i18n="inAppTitle">Facebook / Messenger detected</b>
       <p data-i18n="inAppText">Voice audio may fail inside this in-app browser. Please open this page in Chrome or Safari for voice chat.</p>
@@ -156,7 +221,7 @@
       <h2 data-i18n="shareTitle">📲 Share HelloStranger</h2>
       <p class="small" data-i18n="shareNote">Scan the QR code or copy the link. The campus QR opens শ্রীপুর সরকারি কলেজ campus mode directly.</p>
       <div class="qrRow">
-        <figure><canvas id="qrMain" width="220" height="220"></canvas><figcaption data-i18n="qrMainCap">HelloStranger</figcaption>
+        <figure class="worldOnly"><canvas id="qrMain" width="220" height="220"></canvas><figcaption data-i18n="qrMainCap">HelloStranger</figcaption>
           <button type="button" class="ghost" id="qrMainDl" data-i18n="qrDownload">⬇️ QR download</button></figure>
         <figure><canvas id="qrCampus" width="220" height="220"></canvas><figcaption data-i18n="qrCampusCap">🎓 Campus mode</figcaption>
           <button type="button" class="ghost" id="qrCampusDl" data-i18n="qrDownload">⬇️ QR download</button></figure>
@@ -307,6 +372,25 @@
     <audio id="remoteAudio" autoplay playsinline></audio>
   </section>
 
+  <!-- CAMPUS GROUP -->
+  <section id="view-group" class="view" hidden>
+    <div class="peerbar">
+      <button id="groupBackBtn" class="iconbtn" aria-label="Back">‹</button>
+      <div class="peerinfo">
+        <div data-i18n="groupTitle">👥 Campus Group Chat</div>
+        <div id="groupSub" class="small"></div>
+      </div>
+      <button id="groupLeaveBtn" class="ghost" data-i18n="groupLeave">Leave</button>
+    </div>
+    <p class="small warnBox" data-i18n="groupWarn">⚠️ Public group: never share phone, address, social accounts or money details. Tap a name to block/report.</p>
+    <div id="groupMembers" class="groupMembers"></div>
+    <div id="groupMessages" aria-live="polite"></div>
+    <form id="groupComposer">
+      <input id="groupInput" maxlength="1000" autocomplete="off" data-i18n-ph="say" placeholder="Say something…" disabled>
+      <button type="submit" id="groupSendBtn" class="primary" disabled>➤</button>
+    </form>
+  </section>
+
   <!-- FRIENDS -->
   <section id="view-friends" class="view" hidden>
     <h2 data-i18n="friends">Friends</h2>
@@ -364,7 +448,9 @@
 <nav id="bottomNav" aria-label="Main">
   <button type="button" data-nav="home"><span>🏠</span><small data-i18n="navHome">Home</small></button>
   <button type="button" data-nav="saved"><span>🔖</span><small data-i18n="navSaved">Saved</small></button>
-  <button type="button" data-nav="campus"><span>🎓</span><small data-i18n="navCampus">Campus</small></button>
+  <button type="button" data-nav="group" class="campusNavOnly" hidden><span>👥</span><small data-i18n="navGroup">Group</small></button>
+  <button type="button" data-nav="join" class="campusNavOnly" hidden><span>🔑</span><small data-i18n="navJoin">Join</small></button>
+  <button type="button" data-nav="campus" id="navCampusBtn"><span>🎓</span><small data-i18n="navCampus">Campus</small></button>
   <button type="button" data-nav="start" class="navStart"><span>▶</span><small data-i18n="navStart">Start</small></button>
 </nav>
 <div id="modal" hidden><div class="modalcard" id="modalCard"></div></div>

@@ -243,6 +243,8 @@ const server = http.createServer((req, res) => {
 // ---------- matching state (memory only) ----------
 const clients = new Map(); // id -> client
 let waiting = [];          // ids waiting for a match
+const codeRooms = new Map(); // code -> {hostId, expiresAt, timer}
+const groupMembers = new Set(); // client ids in campus group chat
 
 function countryFromHeaders(req) {
   // Cloudflare / Render / Railway style headers, if present.
@@ -699,6 +701,7 @@ function cancelOffer(aiUser, human, aiTextKey) {
 }
 
 function leavePartner(client, reason) {
+  clearCodeRoom(client, false);
   endAiChat(client);
   clearAiTimers(client);
   clearTimeout(client.voiceOfferTimer);
@@ -714,6 +717,75 @@ function leavePartner(client, reason) {
   client.partnerId = null;
   clearTimeout(client.widenTimer);
   waiting = waiting.filter(id => id !== client.id);
+}
+
+
+// ---------- live overview (REAL numbers only, never faked) ----------
+function overviewStats() {
+  let chatting = 0;
+  for (const c of clients.values()) if (c.partnerId) chatting++;
+  const pairs = Math.floor(chatting / 2);
+  return {
+    online: clients.size,
+    chatting,
+    activeRooms: pairs + codeRooms.size + (groupMembers.size ? 1 : 0),
+    groupMembers: groupMembers.size,
+    waiting: waiting.length
+  };
+}
+function sendStats(client) { send(client, { type: 'stats', online: clients.size, stats: overviewStats() }); }
+
+// ---------- private code rooms (friend 1-1 text chat) ----------
+const CODE_TTL_MS = Number(process.env.CODE_TTL_MS) || 10 * 60 * 1000;
+function makeCode() {
+  const chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  let code = '';
+  do { code = Array.from({ length: 6 }, () => chars[Math.floor(Math.random() * chars.length)]).join(''); }
+  while (codeRooms.has(code));
+  return code;
+}
+function clearCodeRoom(client, notify) {
+  if (!client.codeRoom) return;
+  const room = codeRooms.get(client.codeRoom);
+  if (room && room.hostId === client.id) {
+    clearTimeout(room.timer);
+    codeRooms.delete(client.codeRoom);
+    if (notify) send(client, { type: 'code_expired', code: client.codeRoom });
+  }
+  client.codeRoom = '';
+}
+function prepCampusText(client, msg) {
+  client.nickname = String((msg && msg.nickname) || client.nickname || 'Stranger').slice(0, 24) || 'Stranger';
+  client.campus = true; client.mode = 'text'; client.district = ''; client.upazila = '';
+  client.program = PROGRAMS.includes(msg && msg.program) ? msg.program : (client.program || '');
+  client.department = cleanText((msg && msg.department) || client.department || '', 40);
+  client.mood = MOODS.includes(msg && msg.mood) ? msg.mood : (client.mood || '');
+  client.lang = (msg && msg.lang === 'bn') ? 'bn' : client.lang;
+  if (!client.codename) assignCodename(client);
+}
+
+// ---------- campus group chat (codenames, relay only, not stored) ----------
+function groupPresence() {
+  const members = [...groupMembers].map(id => clients.get(id)).filter(Boolean)
+    .map(c => ({ peerId: c.id, codename: c.codename || 'Stranger', avatar: c.avatar || '🙂', hue: c.hue || 40,
+      program: c.program || '', department: c.department || '' }));
+  return { type: 'group_presence', count: members.length, members };
+}
+function groupBroadcast(obj, exceptId) {
+  for (const id of groupMembers) {
+    if (id === exceptId) continue;
+    const c = clients.get(id);
+    if (!c) continue;
+    if (obj.peerId && c.blocked.has(obj.peerId)) continue; // blocked sender hidden
+    send(c, obj);
+  }
+}
+function leaveGroup(client, silent) {
+  if (!groupMembers.has(client.id)) return;
+  groupMembers.delete(client.id);
+  client.inGroup = false;
+  if (!silent) groupBroadcast({ type: 'group_system', event: 'left', codename: client.codename || 'Stranger', avatar: client.avatar || '🙂' }, client.id);
+  groupBroadcast(groupPresence());
 }
 
 const wss = new WebSocketServer({ server, maxPayload: 64 * 1024 });
@@ -747,12 +819,13 @@ wss.on('connection', (ws, req) => {
     humanOffer: null,
     offeredTo: null,
     aiDeclinedHumanId: null,
+    codeRoom: '', inGroup: false,
     reports: 0,
     lastMsgAt: 0,
     msgWindow: []
   };
   clients.set(client.id, client);
-  send(client, { type: 'hello', id: client.id, detectedCountry: client.country, online: clients.size });
+  send(client, { type: 'hello', id: client.id, detectedCountry: client.country, online: clients.size, stats: overviewStats() });
 
   ws.on('message', raw => {
     let msg;
@@ -764,6 +837,7 @@ wss.on('connection', (ws, req) => {
 
     switch (msg.type) {
       case 'find': {
+        leaveGroup(client);
         leavePartner(client, 'skipped');
         client.nickname = String(msg.nickname || 'Stranger').slice(0, 24) || 'Stranger';
         // selectable fallback country only if server could not detect one
@@ -925,12 +999,101 @@ wss.on('connection', (ws, req) => {
         send(client, { type: 'blocked' });
         break;
       }
-      case 'ping': send(client, { type: 'pong', online: clients.size }); break;
+
+      case 'stats': sendStats(client); break;
+      case 'code_create': {
+        leaveGroup(client); leavePartner(client, 'left');
+        prepCampusText(client, msg);
+        const code = makeCode();
+        const expiresAt = Date.now() + CODE_TTL_MS;
+        const timer = setTimeout(() => {
+          const room = codeRooms.get(code);
+          if (room && room.hostId === client.id) {
+            codeRooms.delete(code);
+            if (client.codeRoom === code) { client.codeRoom = ''; send(client, { type: 'code_expired', code }); }
+          }
+        }, CODE_TTL_MS);
+        if (timer.unref) timer.unref();
+        codeRooms.set(code, { hostId: client.id, expiresAt, timer });
+        client.codeRoom = code;
+        analytics.campusChats++;
+        send(client, { type: 'code_created', code, expiresAt, ttlMs: CODE_TTL_MS });
+        break;
+      }
+      case 'code_cancel': clearCodeRoom(client, false); send(client, { type: 'code_cancelled' }); break;
+      case 'code_join': {
+        const code = String(msg.code || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+        const room = codeRooms.get(code);
+        if (!room) { send(client, { type: 'code_error', reason: 'not_found' }); break; }
+        if (Date.now() > room.expiresAt) {
+          clearTimeout(room.timer); codeRooms.delete(code);
+          const host0 = clients.get(room.hostId); if (host0 && host0.codeRoom === code) host0.codeRoom = '';
+          send(client, { type: 'code_error', reason: 'expired' }); break;
+        }
+        if (room.hostId === client.id) { send(client, { type: 'code_error', reason: 'self' }); break; }
+        const host = clients.get(room.hostId);
+        if (!host || host.partnerId) { send(client, { type: 'code_error', reason: 'full' }); break; }
+        leaveGroup(client); leavePartner(client, 'left');
+        prepCampusText(client, msg);
+        clearTimeout(room.timer); codeRooms.delete(code);
+        host.codeRoom = ''; client.codeRoom = '';
+        waiting = waiting.filter(id => id !== host.id && id !== client.id);
+        clearAiTimers(host); clearAiTimers(client);
+        host.partnerId = client.id; client.partnerId = host.id;
+        analytics.chatsStarted++; analytics.campusChats++;
+        send(host, { type: 'matched', ...publicInfo(client), sharedInterests: [], speedChat: false, initiator: true, viaCode: true, selfCodename: host.codename || '', selfAvatar: host.avatar || '' });
+        send(client, { type: 'matched', ...publicInfo(host), sharedInterests: [], speedChat: false, initiator: false, viaCode: true, selfCodename: client.codename || '', selfAvatar: client.avatar || '' });
+        break;
+      }
+      case 'group_join': {
+        leavePartner(client, 'left');
+        prepCampusText(client, msg);
+        if (!groupMembers.has(client.id)) {
+          groupMembers.add(client.id); client.inGroup = true;
+          groupBroadcast({ type: 'group_system', event: 'joined', codename: client.codename, avatar: client.avatar }, client.id);
+        }
+        send(client, { type: 'group_joined', self: { peerId: client.id, codename: client.codename, avatar: client.avatar, hue: client.hue } });
+        groupBroadcast(groupPresence());
+        break;
+      }
+      case 'group_leave': leaveGroup(client); send(client, { type: 'group_left' }); break;
+      case 'group_chat': {
+        if (!groupMembers.has(client.id)) { send(client, { type: 'group_error', reason: 'not_joined' }); break; }
+        const nowG = Date.now();
+        client.msgWindow = client.msgWindow.filter(t => nowG - t < 10000);
+        if (client.msgWindow.length >= 20) { send(client, { type: 'group_system', event: 'slow' }); break; }
+        client.msgWindow.push(nowG);
+        const text = String(msg.text || '').slice(0, 1000).trim();
+        if (!text) break;
+        groupBroadcast({ type: 'group_msg', peerId: client.id, codename: client.codename || 'Stranger',
+          avatar: client.avatar || '🙂', hue: client.hue || 40, program: client.program || '',
+          text, at: nowG, id: String(msg.id || '').slice(0, 64) });
+        break;
+      }
+      case 'group_block': {
+        const target = String(msg.peerId || '');
+        if (target) client.blocked.add(target);
+        send(client, { type: 'group_blocked', peerId: target });
+        break;
+      }
+      case 'group_report': {
+        const target = clients.get(String(msg.peerId || ''));
+        if (target) {
+          client.blocked.add(target.id);
+          target.reports += 1;
+          if (target.reports >= 5) { try { target.ws.close(4001, 'reported'); } catch {} }
+        }
+        send(client, { type: 'group_reported', peerId: String(msg.peerId || '') });
+        break;
+      }
+      case 'ping': send(client, { type: 'pong', online: clients.size, stats: overviewStats() }); break;
+      case 'ping_old': send(client, { type: 'pong', online: clients.size }); break;
       default: break;
     }
   });
 
   ws.on('close', () => {
+    leaveGroup(client);
     leavePartner(client, 'left');
     clients.delete(client.id);
     waiting = waiting.filter(id => id !== client.id);
