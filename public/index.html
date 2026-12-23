@@ -10,6 +10,11 @@
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%23ffb020'/%3E%3Ctext x='50' y='66' font-size='52' text-anchor='middle' font-family='Arial' font-weight='bold'%3EH%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#ffb020">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="icon.svg">
 <script>try{var _s=JSON.parse(localStorage.getItem('hs_settings')||'{}');if(_s.lang)document.documentElement.classList.add('lang-chosen')}catch(e){}</script>
 </head>
 <body>
@@ -46,6 +51,22 @@
       <li data-i18n="p3">🎮 Games inside the chat</li>
       <li data-i18n="p4">⏭️ Skip whenever you like</li>
     </ul>
+    <div id="campusCard" class="campusCard">
+      <div class="campusBadge" data-i18n="campusBadge">🎓 Campus mode</div>
+      <h2 class="campusTitle">শ্রীপুর সরকারি কলেজ</h2>
+      <p class="campusSub" data-i18n="campusSub">Sreepur Government College students — chat anonymously with your own campus.</p>
+      <p class="small" data-i18n="campusNote">A student initiative, not an official college service. Anyone can tap in — there is no student verification, so keep personal details private.</p>
+      <button type="button" id="campusToggleBtn" class="primary big" data-i18n="campusEnter">🎓 Enter campus mode</button>
+      <div id="campusOptions" hidden>
+        <div class="field"><span data-i18n="programLabel">Your programme (optional)</span>
+          <div id="programChips" class="interestChips"></div></div>
+        <label class="field"><span data-i18n="departmentLabel">Department (optional)</span>
+          <input id="departmentInput" maxlength="40" data-i18n-ph="departmentPh" placeholder="e.g. Management" autocomplete="off"></label>
+        <div class="field"><span data-i18n="moodLabel">Your mood (optional)</span>
+          <div id="moodChips" class="interestChips"></div></div>
+        <p class="small" data-i18n="campusMatchNote">Campus mode matches you only with others who also chose campus mode. Same programme is preferred first.</p>
+      </div>
+    </div>
     <div class="rulesCard" aria-label="Rules">
       <h2 data-i18n="rulesTitle">🤝 Our simple rules</h2>
       <ul class="rulesList">
@@ -98,6 +119,8 @@
       </div>
       <p class="small" id="modeNote" data-i18n="modeNoteText">Text first. Call only if both of you agree.</p>
     </div>
+    <label class="row speedRow"><span><span data-i18n="speedLabel">⏱️ Speed আড্ডা (5 minutes)</span><small data-i18n="speedNote">If both of you turn this on, the chat runs for 5 minutes, then you can extend or move to the next person.</small></span>
+      <input type="checkbox" id="speedToggle" class="switch"></label>
     <label class="check"><input type="checkbox" id="ageCheck"> <span data-i18n="age">I am 18 or older and I agree to be kind and keep personal details private.</span></label>
     <button id="startBtn" class="primary big" data-i18n="start">▶ Start chatting</button>
     <p class="small" data-i18n="warn">Adults only (18+). Never share your phone number, address, passwords or money details with a stranger.</p>
@@ -120,13 +143,31 @@
       <button type="submit" class="primary big" data-i18n="devMsgSend">Send privately</button>
       <p class="small" id="devMsgStatus" hidden></p>
     </form>
+    <div class="card shareCard">
+      <h2 data-i18n="shareTitle">📲 Share HelloStranger</h2>
+      <p class="small" data-i18n="shareNote">Scan the QR code or copy the link. The campus QR opens শ্রীপুর সরকারি কলেজ campus mode directly.</p>
+      <div class="qrRow">
+        <figure><canvas id="qrMain" width="220" height="220"></canvas><figcaption data-i18n="qrMainCap">HelloStranger</figcaption>
+          <button type="button" class="ghost" id="qrMainDl" data-i18n="qrDownload">⬇️ QR download</button></figure>
+        <figure><canvas id="qrCampus" width="220" height="220"></canvas><figcaption data-i18n="qrCampusCap">🎓 Campus mode</figcaption>
+          <button type="button" class="ghost" id="qrCampusDl" data-i18n="qrDownload">⬇️ QR download</button></figure>
+      </div>
+      <div class="shareBtns">
+        <button type="button" id="copyLinkBtn" class="ghost" data-i18n="copyLink">🔗 Copy link</button>
+        <button type="button" id="copyCampusBtn" class="ghost" data-i18n="copyCampusLink">🎓 Copy campus link</button>
+        <button type="button" id="shareSiteBtn" class="ghost" data-i18n="shareBtn">↗ Share</button>
+      </div>
+      <button type="button" id="installBtn" class="primary big" hidden data-i18n="installApp">📲 Install app on home screen</button>
+      <p class="small" data-i18n="installNote">Installing puts HelloStranger on your home screen. Chat still needs internet.</p>
+    </div>
     <div class="faq">
       <h2 data-i18n="faq">Questions</h2>
-      <details><summary>Do I need an account?</summary><p>No. No sign-up, no name, no profile. Open the page, press start and say hi.</p></details>
-      <details><summary>Are my chats saved?</summary><p>Messages pass between the two of you and are never stored on the server. If you allow it in Settings, chats stay in your own browser for 7 days.</p></details>
-      <details><summary>How do calls work?</summary><p>Chat first. If one person taps audio or video, the other gets a request. The call starts only if they accept.</p></details>
-      <details><summary>What if someone is rude?</summary><p>Press Skip, or Report / Block. You will not be matched with someone you reported or blocked again.</p></details>
-    </div>
+      <details><summary data-i18n="faq1q"></summary><p data-i18n="faq1a"></p></details>
+      <details><summary data-i18n="faq2q"></summary><p data-i18n="faq2a"></p></details>
+      <details><summary data-i18n="faq3q"></summary><p data-i18n="faq3a"></p></details>
+      <details><summary data-i18n="faq4q"></summary><p data-i18n="faq4a"></p></details>
+      <details><summary data-i18n="faq5q"></summary><p data-i18n="faq5a"></p></details>
+      <details><summary data-i18n="faq6q"></summary><p data-i18n="faq6a"></p></details>    </div>
   </section>
 
   <!-- CHAT -->
@@ -141,6 +182,7 @@
       <button id="videoBtn" class="iconbtn callbtn" title="Request video call" disabled>🎥</button>
       <button id="keepBtn" class="iconbtn" title="Keep in touch" disabled>🤝</button>
       <button id="reportBtn" class="iconbtn" title="Report" disabled>🚩</button>
+      <button id="saveChatBtn" class="iconbtn" title="Save chat">🔖</button>
       <button id="shareBtn" class="iconbtn" title="Share">↗</button>
     </div>
 
@@ -155,6 +197,7 @@
       </div>
     </div>
 
+    <div id="speedBanner" class="speedBanner" hidden><span data-i18n="speedRunning">⏱️ Speed আড্ডা</span> <b id="speedClock">05:00</b></div>
     <div id="messages" aria-live="polite"></div>
     <div id="typing" class="small" hidden data-i18n="typing">Stranger is typing…</div>
     <div id="gameBox" hidden></div>
@@ -172,9 +215,12 @@
       <button type="button" id="aiStayBtn" class="primary"></button>
     </div>
 
+    <div id="stickerPicker" hidden></div>
     <form id="composer">
       <button type="button" id="skipBtn" data-i18n="skip">Skip</button>
       <button type="button" id="gameBtn" aria-label="Games">🎮</button>
+      <button type="button" id="stickerBtn" aria-label="Stickers">😊</button>
+      <button type="button" id="iceBtn" aria-label="Icebreaker">💡</button>
       <input id="msgInput" data-i18n-ph="say" placeholder="Say something…" maxlength="2000" autocomplete="off" disabled>
       <button type="submit" id="sendBtn" class="primary" disabled>➤</button>
     </form>
@@ -201,6 +247,7 @@
       <div id="voiceName" class="voiceName">Stranger</div>
       <div id="voiceArea" class="small"></div>
       <div id="voiceTimer" class="voiceTimer">00:00</div>
+      <div id="voiceSpeedBanner" class="speedBanner" hidden><span data-i18n="speedRunning">⏱️ Speed আড্ডা</span> <b id="voiceSpeedClock">05:00</b></div>
       <div class="voiceRow">
         <button type="button" id="voiceKeepBtn" class="chipbtn" data-i18n="addFriend">+ Add friend</button>
         <button type="button" id="voiceTextBtn" class="chipbtn" aria-label="Text chat">💬</button>
@@ -266,6 +313,13 @@
     <button id="clearHistory" class="ghost" data-i18n="clearHistory">Clear history</button>
   </section>
 
+  <!-- SAVED -->
+  <section id="view-saved" class="view" hidden>
+    <h2 data-i18n="savedTitle">🔖 Saved chats</h2>
+    <p class="small" data-i18n="savedNote">Chats you saved stay only in this browser and delete themselves after 24 hours.</p>
+    <div id="savedList"></div>
+  </section>
+
   <!-- SETTINGS -->
   <section id="view-settings" class="view" hidden>
     <h2 data-i18n="settings">Chat settings</h2>
@@ -298,12 +352,19 @@
   </section>
 </main>
 
+<nav id="bottomNav" aria-label="Main">
+  <button type="button" data-nav="home"><span>🏠</span><small data-i18n="navHome">Home</small></button>
+  <button type="button" data-nav="saved"><span>🔖</span><small data-i18n="navSaved">Saved</small></button>
+  <button type="button" data-nav="campus"><span>🎓</span><small data-i18n="navCampus">Campus</small></button>
+  <button type="button" data-nav="start" class="navStart"><span>▶</span><small data-i18n="navStart">Start</small></button>
+</nav>
 <div id="modal" hidden><div class="modalcard" id="modalCard"></div></div>
 
 <footer>
   <div data-i18n="footer">HelloStranger — be kind, stay safe. Adults only (18+).</div>
   <div class="small">Powered by MD ATIKUL ISLAM, Bhaluka, Mymensingh</div>
 </footer>
+<script src="qr.js"></script>
 <script src="bd-areas.js"></script>
 <script src="app.js"></script>
 </body>

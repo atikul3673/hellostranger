@@ -28,7 +28,8 @@ const MIME = {
   '.jpg': 'image/jpeg',
   '.ico': 'image/x-icon',
   '.txt': 'text/plain; charset=utf-8',
-  '.xml': 'application/xml; charset=utf-8'
+  '.xml': 'application/xml; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8'
 };
 
 
@@ -93,7 +94,8 @@ const analytics = {
   visits: 0, unique: new Set(), byDay: {},
   chatsStarted: 0, voiceCallsStarted: 0,
   countries: {}, districts: {}, scopes: { world: 0, bd: 0 }, interests: {},
-  referrers: { facebook: 0, google: 0, direct: 0, other: 0 }
+  referrers: { facebook: 0, google: 0, direct: 0, other: 0 },
+  campusChats: 0, programs: {}, moods: {}
 };
 function dhakaDay() {
   try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' }).format(new Date()); }
@@ -131,7 +133,10 @@ function analyticsSummary() {
     districts: analytics.districts,
     scopes: analytics.scopes,
     interests: analytics.interests,
-    referrers: analytics.referrers
+    referrers: analytics.referrers,
+    campusChats: analytics.campusChats,
+    programs: analytics.programs,
+    moods: analytics.moods
   };
 }
 function clientIp(req) {
@@ -271,6 +276,10 @@ function publicInfo(client) {
     district: client.district || '',
     upazila: client.upazila || '',
     mode: client.mode || 'text',
+    campus: !!client.campus,
+    program: client.campus ? (client.program || '') : '',
+    department: client.campus ? (client.department || '') : '',
+    mood: client.campus ? (client.mood || '') : '',
     codename: client.codename || '',
     avatar: client.avatar || '🙂',
     hue: client.hue || 40
@@ -285,6 +294,9 @@ function publicInfo(client) {
 // then widens to anyone, so nobody waits forever.
 const LOCAL_WAIT_MS = Number(process.env.LOCAL_WAIT_MS) || 8000;
 const INTEREST_WAIT_MS = Number(process.env.INTEREST_WAIT_MS) || 8000;
+const CAMPUS_WAIT_MS = Number(process.env.CAMPUS_WAIT_MS) || 8000;
+const PROGRAMS = ['hsc','honours','degree','masters'];
+const MOODS = ['study','adda','sad','fun','tired','music'];
 
 function cleanInterests(v) {
   if (!Array.isArray(v)) return [];
@@ -309,6 +321,7 @@ function matchTier(a, b) {
 }
 function eligible(a, b) {
   if ((a.mode || 'text') !== (b.mode || 'text')) return false; // voice only matches voice
+  if (!!a.campus !== !!b.campus) return false; // campus scope only matches campus
   if (a.blocked.has(b.id) || b.blocked.has(a.id)) return false;
   // scope: 'bd' = only Bangladesh, never widened beyond it
   if (a.scope === 'bd' && b.country !== 'BD') return false;
@@ -324,7 +337,12 @@ function interestWidened(client, now) {
   return !(client.interests && client.interests.length) ||
     (now - (client.waitSince || now)) >= INTEREST_WAIT_MS;
 }
+function campusWidened(client, now) {
+  return !client.program || (now - (client.waitSince || now)) >= CAMPUS_WAIT_MS;
+}
 function preferenceReady(a, b, now) {
+  if (a.campus && b.campus && a.program && b.program && a.program !== b.program &&
+      !(campusWidened(a, now) && campusWidened(b, now))) return false;
   if (matchTier(a, b) === 2 && !(widened(a, now) && widened(b, now))) return false;
   if (((a.interests || []).length || (b.interests || []).length) &&
       sharedInterests(a, b).length === 0 &&
@@ -338,7 +356,11 @@ function tryMatch(client) {
   const candidates = waiting
     .map(id => clients.get(id))
     .filter(other => other && eligible(client, other))
-    .sort((x, y) => (matchTier(client, x) - matchTier(client, y)) ||
+    .sort((x, y) => ((client.campus && client.program && y.program === client.program ? 1 : 0) -
+      (client.campus && client.program && x.program === client.program ? 1 : 0)) ||
+      ((client.campus && client.mood && y.mood === client.mood ? 1 : 0) -
+      (client.campus && client.mood && x.mood === client.mood ? 1 : 0)) ||
+      (matchTier(client, x) - matchTier(client, y)) ||
       (sharedInterests(client, y).length - sharedInterests(client, x).length) ||
       ((x.waitSince || 0) - (y.waitSince || 0)));
   for (const other of candidates) {
@@ -352,14 +374,16 @@ function tryMatch(client) {
     other.partnerId = client.id;
     analytics.chatsStarted++;
     if (client.mode === 'voice') analytics.voiceCallsStarted++;
+    if (client.campus) analytics.campusChats++;
     const shared = sharedInterests(client, other);
-    send(client, { type: 'matched', ...publicInfo(other), sharedInterests: shared, initiator: true, selfCodename: client.codename || '', selfAvatar: client.avatar || '' });
-    send(other, { type: 'matched', ...publicInfo(client), sharedInterests: shared, initiator: false, selfCodename: other.codename || '', selfAvatar: other.avatar || '' });
+    send(client, { type: 'matched', ...publicInfo(other), sharedInterests: shared, speedChat: !!(client.speed && other.speed), initiator: true, selfCodename: client.codename || '', selfAvatar: client.avatar || '' });
+    send(other, { type: 'matched', ...publicInfo(client), sharedInterests: shared, speedChat: !!(client.speed && other.speed), initiator: false, selfCodename: other.codename || '', selfAvatar: other.avatar || '' });
     return true;
   }
   if (!waiting.includes(client.id)) waiting.push(client.id);
   send(client, { type: 'waiting', online: clients.size, mode: client.mode || 'text' });
-  if (client.mode === 'voice') { scheduleVoiceAiOffer(client); }
+  if (client.campus) { /* campus scope: humans from campus only, no AI auto-join */ }
+  else if (client.mode === 'voice') { scheduleVoiceAiOffer(client); }
   else {
     // someone chatting with the AI friend? offer this human to them
     if (offerHumanToAiUser(client)) return false;
@@ -371,6 +395,7 @@ function tryMatch(client) {
   for (const c of [client, ...candidates]) {
     if (c.district) expiries.push((c.waitSince || now) + LOCAL_WAIT_MS - now);
     if (c.interests && c.interests.length) expiries.push((c.waitSince || now) + INTEREST_WAIT_MS - now);
+    if (c.campus && c.program) expiries.push((c.waitSince || now) + CAMPUS_WAIT_MS - now);
   }
   const pendingExpiries = expiries.filter(ms => ms > 0);
   if (pendingExpiries.length) {
@@ -658,8 +683,8 @@ function offerHumanToAiUser(human) {
     clearAiTimers(h);
     analytics.chatsStarted++;
     const shared = sharedInterests(aiUser, h);
-    send(aiUser, { type: 'matched', ...publicInfo(h), sharedInterests: shared, initiator: true });
-    send(h, { type: 'matched', ...publicInfo(aiUser), sharedInterests: shared, initiator: false });
+    send(aiUser, { type: 'matched', ...publicInfo(h), sharedInterests: shared, speedChat: false, initiator: true });
+    send(h, { type: 'matched', ...publicInfo(aiUser), sharedInterests: shared, speedChat: false, initiator: false });
   }, AI_SWITCH_MS);
   if (aiUser.humanOffer.timer.unref) aiUser.humanOffer.timer.unref();
   return true;
@@ -706,6 +731,7 @@ wss.on('connection', (ws, req) => {
     upazila: '',
     scope: 'world',
     interests: [],
+    campus: false, program: '', department: '', mood: '', speed: false,
     waitSince: 0,
     widenTimer: null,
     blocked: new Set(),
@@ -754,6 +780,12 @@ wss.on('connection', (ws, req) => {
         analytics.scopes[client.scope]++;
         if (client.district) bump(analytics.districts, client.district);
         client.interests.forEach(tag => bump(analytics.interests, tag));
+        client.campus = msg.campus === true;
+        client.program = client.campus && PROGRAMS.includes(msg.program) ? msg.program : '';
+        client.department = client.campus ? cleanText(msg.department, 40) : '';
+        client.mood = client.campus && MOODS.includes(msg.mood) ? msg.mood : '';
+        client.speed = msg.speed === true;
+        if (client.campus) { if (client.program) bump(analytics.programs, client.program); if (client.mood) bump(analytics.moods, client.mood); }
         client.lang = msg.lang === 'bn' ? 'bn' : 'en';
         client.mode = msg.mode === 'voice' ? 'voice' : 'text';
         assignCodename(client);
@@ -789,6 +821,23 @@ wss.on('connection', (ws, req) => {
         }
         break;
       }
+      case 'sticker': {
+        const emoji = String(msg.emoji || '').slice(0, 8);
+        if (!emoji) break;
+        if (client.aiPartner) aiSay(client, emoji + ' 😊', 500);
+        else relay({ type: 'sticker', emoji, at: Date.now() });
+        break;
+      }
+      case 'icebreaker': {
+        const text = String(msg.text || '').slice(0, 300);
+        if (!text) break;
+        if (client.aiPartner) { send(client, { type: 'icebreaker', text, self: true }); aiSay(client, aiReply(client, text)); }
+        else relay({ type: 'icebreaker', text, at: Date.now() });
+        break;
+      }
+      case 'speed_extend': if (!client.aiPartner) relay({ type: 'speed_extend' }); break;
+      case 'speed_extend_accept': if (!client.aiPartner) relay({ type: 'speed_extend_accept' }); break;
+      case 'speed_extend_decline': if (!client.aiPartner) relay({ type: 'speed_extend_decline' }); break;
       case 'reaction': relay({ type: 'reaction', emoji: String(msg.emoji || '').slice(0, 8), target: String(msg.target || '').slice(0, 64) }); break;
       // games: opaque move relay, game logic lives in the browser.
       // With the AI friend, Maya accepts and plays simple moves herself.

@@ -158,3 +158,51 @@ html.lang-chosen #langSplash{display:none!important}
 .stat{background:var(--card2);border:1px solid var(--border);border-radius:16px;padding:14px;text-align:center}
 .stat b{display:block;font-size:30px;color:var(--accent)}
 .stat span{color:var(--muted);font-size:13px;line-height:1.45}
+
+/* campus mode + share/QR + saved + stickers + speed + bottom nav (original design) */
+.campusCard{position:relative;overflow:hidden;border-radius:24px;padding:22px 18px;margin:18px 0;
+  background:linear-gradient(150deg,#ffb02033,#f6c6d826 55%,var(--card));
+  border:2px solid #ffb02088;box-shadow:0 18px 44px #ffb0202b}
+.campusCard::before{content:"🎓";position:absolute;right:-14px;top:-22px;font-size:128px;opacity:.14;transform:rotate(12deg);pointer-events:none}
+.campusCard.active{border-color:var(--accent);box-shadow:0 20px 50px #ffb02044}
+.campusBadge{display:inline-block;background:var(--accent);color:#241a05;font-weight:900;
+  border-radius:999px;padding:5px 14px;font-size:13px;letter-spacing:.03em}
+.campusTitle{font-size:34px;line-height:1.2;margin:12px 0 4px;font-weight:900;
+  background:linear-gradient(92deg,var(--text),var(--accent));-webkit-background-clip:text;background-clip:text;color:transparent}
+.campusSub{font-size:17px;font-weight:700;line-height:1.5;margin:4px 0 8px}
+.campusCard .field{margin:12px 0}
+.speedRow{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:12px 16px;margin:14px 0}
+.speedBanner{align-self:center;text-align:center;background:#ffb02026;border:1px solid #ffb02088;
+  border-radius:999px;padding:8px 18px;margin:10px auto;font-weight:800;width:fit-content}
+#view-voice .speedBanner{color:#fff7ec}
+.shareCard h2{margin-top:0}
+.qrRow{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin:14px 0}
+.qrRow figure{margin:0;text-align:center;background:#fff;border-radius:18px;padding:12px;
+  box-shadow:0 10px 28px #0003;width:min(200px,44vw)}
+.qrRow canvas{width:100%;height:auto;display:block}
+.qrRow figcaption{color:#2b1d10;font-weight:800;margin:8px 0}
+.qrRow .ghost{color:#2b1d10;border-color:#d8c3a5;width:100%}
+.shareBtns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.savedMsgs{white-space:pre-wrap;margin:8px 0;max-height:180px;overflow-y:auto}
+#stickerPicker{position:fixed;left:12px;bottom:76px;width:min(340px,calc(100vw - 24px));
+  background:var(--card);border:1px solid var(--border);border-radius:18px;padding:12px;z-index:5;
+  box-shadow:0 16px 40px #0008;display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+#stickerPicker button{background:transparent;border:0;font-size:30px;padding:8px 0;border-radius:12px;cursor:pointer}
+#stickerPicker button:hover{background:var(--card2)}
+.bubble.sticker{font-size:52px;line-height:1.15;background:transparent;border:0;box-shadow:none;padding:2px 6px}
+#bottomNav{position:fixed;left:0;right:0;bottom:0;z-index:15;display:flex;gap:4px;
+  max-width:760px;margin:0 auto;padding:8px 10px calc(8px + env(safe-area-inset-bottom));
+  background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(12px);
+  border-top:1px solid var(--border)}
+#bottomNav button{flex:1;background:transparent;color:var(--muted);border:0;border-radius:14px;
+  padding:7px 2px 5px;cursor:pointer;font-weight:800;display:flex;flex-direction:column;align-items:center;gap:1px}
+#bottomNav button span{font-size:21px;line-height:1.1}
+#bottomNav button small{font-size:12px}
+#bottomNav button.active{color:var(--accent);background:#ffb02022}
+#bottomNav button.navStart{color:#241a05;background:var(--accent)}
+#composer{bottom:64px}
+#aiBanner{bottom:140px}
+#gameMenu,#stickerPicker{bottom:140px}
+main{padding-bottom:110px}
+footer{padding-bottom:110px}
+@media(min-width:761px){#bottomNav{border-left:1px solid var(--border);border-right:1px solid var(--border);border-radius:18px 18px 0 0}}

@@ -65,7 +65,10 @@ async function load() {
     '<p>জেলা বাছাই / District selections: ' + agg(a.districts) + '</p>' +
     '<p>কাদের সঙ্গে / Scope: সারা বিশ্ব/Worldwide <b>' + ((a.scopes || {}).world || 0) +
     '</b> · শুধু বাংলাদেশ/Only BD <b>' + ((a.scopes || {}).bd || 0) + '</b></p>' +
-    '<p>আগ্রহ / Interests: ' + agg(a.interests) + '</p>';
+    '<p>আগ্রহ / Interests: ' + agg(a.interests) + '</p>' +
+    '<p>🎓 Campus chat (শ্রীপুর সরকারি কলেজ): <b>' + (a.campusChats || 0) + '</b></p>' +
+    '<p>Programme: ' + agg(a.programs) + '</p>' +
+    '<p>Mood: ' + agg(a.moods) + '</p>';
   const tags = Object.entries(d.summary.tags || {}).map(([k, v]) => esc(k) + ': ' + v).join(' · ') || '—';
   $('summary').innerHTML = d.summary.count
     ? '<b>' + stars(Math.round(d.summary.average)) + ' ' + d.summary.average + '</b> (' + d.summary.count + ' reviews)<br><span class="small">' + tags + '</span>'
