@@ -135,6 +135,7 @@ function analyticsSummary() {
     interests: analytics.interests,
     referrers: analytics.referrers,
     campusChats: analytics.campusChats,
+    worldChats: Math.max(0, analytics.chatsStarted - analytics.campusChats),
     programs: analytics.programs,
     moods: analytics.moods
   };
@@ -227,6 +228,23 @@ const server = http.createServer((req, res) => {
       siteState: { ...siteState }, moderation: { ...moderation }
     });
   }
+  // ----- admin JSON API (x-admin-key header required; no chat content ever) -----
+  // Endpoints documented in public/admin.html (Admin API card).
+  if (urlPath.startsWith('/api/admin/') && req.method === 'GET') {
+    if (!adminOk(req)) return jsonRes(res, 401, { error: 'denied' });
+    const part = urlPath.slice('/api/admin/'.length);
+    if (part === 'stats') return jsonRes(res, 200, { analytics: analyticsSummary(),
+      live: overviewStats(), moderation: { ...moderation }, siteState: { ...siteState },
+      summary: reviewSummary() });
+    if (part === 'users') return jsonRes(res, 200, { users: adminUsers() });
+    if (part === 'rooms') return jsonRes(res, 200, { rooms: adminRooms() });
+    if (part === 'restricted') return jsonRes(res, 200, { restricted: adminRestricted() });
+    if (part === 'messages') return jsonRes(res, 200, { messages: devMessages.slice().reverse() });
+    if (part === 'comments') return jsonRes(res, 200, { summary: reviewSummary(),
+      comments: publicComments.slice().reverse() });
+    if (part === 'site-state') return jsonRes(res, 200, { siteState: { ...siteState } });
+    return jsonRes(res, 404, { error: 'not_found' });
+  }
   if (urlPath === '/api/admin/action' && req.method === 'POST') {
     if (!adminOk(req)) return jsonRes(res, 401, { error: 'denied' });
     return readJson(req, (err, body) => {
@@ -241,6 +259,14 @@ const server = http.createServer((req, res) => {
     const idx = publicComments.findIndex(c => c.id === delMatch[1]);
     if (idx < 0) return jsonRes(res, 404, { error: 'not_found' });
     publicComments.splice(idx, 1);
+    return jsonRes(res, 200, { ok: true });
+  }
+  const delMsgMatch = urlPath.match(/^\/api\/admin\/messages\/([\w-]+)$/);
+  if (delMsgMatch && req.method === 'DELETE') {
+    if (!adminOk(req)) return jsonRes(res, 401, { error: 'denied' });
+    const idx = devMessages.findIndex(m => m.id === delMsgMatch[1]);
+    if (idx < 0) return jsonRes(res, 404, { error: 'not_found' });
+    devMessages.splice(idx, 1);
     return jsonRes(res, 200, { ok: true });
   }
   if (urlPath.startsWith('/api/')) return jsonRes(res, 404, { error: 'not_found' });
@@ -939,6 +965,17 @@ function adminAction(body) {
       target.restrictReason = ''; target.restrictCount = 0; target.linkAttempts = [];
       send(target, { type: 'unrestricted' });
       return { ok: true };
+    }
+    case 'ratings_reset':
+      ratingAgg.count = 0; ratingAgg.stars = 0; ratingAgg.tags = {};
+      return { ok: true, summary: reviewSummary() };
+    case 'comments_clear': {
+      const n = publicComments.length; publicComments.length = 0;
+      return { ok: true, deleted: n };
+    }
+    case 'messages_clear': {
+      const n = devMessages.length; devMessages.length = 0;
+      return { ok: true, deleted: n };
     }
     default: return { ok: false, error: 'unknown_action' };
   }

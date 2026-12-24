@@ -39,9 +39,25 @@
     <div class="card"><h3>⛔ Restricted / সাময়িক বন্ধ</h3><div id="restricted"></div></div>
     <div class="card"><h3>📊 Visitor হিসাব / Visitor analytics</h3><div id="analytics"></div>
       <p class="small">শুধু সংখ্যা — নাম, IP বা ব্যক্তিগত তথ্য রাখা হয় না। Counts only — no names, IPs or personal data.</p></div>
-    <div class="card"><h3>Rating summary / সারসংক্ষেপ</h3><div id="summary"></div></div>
+    <div class="card"><h3>Rating summary / সারসংক্ষেপ</h3><div id="summary"></div>
+      <button type="button" class="ghost" id="ratingsResetBtn">🗑️ Rating হিসাব মুছুন / Reset ratings</button></div>
     <div class="card"><h3>✉️ Private messages / ব্যক্তিগত বার্তা</h3><div id="messages"></div></div>
-    <div class="card"><h3>⭐ Public comments / প্রকাশ্য মতামত</h3><div id="comments"></div></div>
+    <div class="card"><h3>⭐ Public comments / প্রকাশ্য মতামত</h3><div id="comments"></div>
+      <button type="button" class="ghost" id="commentsClearBtn">🗑️ সব মতামত মুছুন / Clear all comments</button></div>
+    <div class="card"><h3>🔌 Admin API / API তথ্য</h3>
+      <p class="small">সব API-তে header লাগবে: <code>x-admin-key: আপনার admin key</code>। Key কারো সঙ্গে share করবেন না। Chat-এর লেখা কোনো API-তেই পাওয়া যায় না — জমাই থাকে না।</p>
+      <p class="small">
+      <code>GET /api/admin</code> — সব তথ্য একসাথে<br>
+      <code>GET /api/admin/stats</code> — visitor/online/chat হিসাব<br>
+      <code>GET /api/admin/users</code> — এখন online user (anonymous)<br>
+      <code>GET /api/admin/rooms</code> — চলমান chat room<br>
+      <code>GET /api/admin/restricted</code> — সাময়িক বন্ধ user<br>
+      <code>GET /api/admin/messages</code> — private developer message<br>
+      <code>GET /api/admin/comments</code> — rating ও public comment<br>
+      <code>GET /api/admin/site-state</code> — announcement/maintenance অবস্থা<br>
+      <code>POST /api/admin/action</code> — control: announcement, announcement_clear, maintenance, group_clear, end_room, disconnect, restrict, unban, ratings_reset, comments_clear, messages_clear<br>
+      <code>DELETE /api/admin/comments/:id</code> — একটি মতামত মুছুন<br>
+      <code>DELETE /api/admin/messages/:id</code> — একটি private message মুছুন</p></div>
   </div>
   <footer><div class="small credit">Powered by MD ATIKUL ISLAM</div></footer>
 </main>
@@ -84,7 +100,7 @@ async function load() {
     '<p>কাদের সঙ্গে / Scope: সারা বিশ্ব/Worldwide <b>' + ((a.scopes || {}).world || 0) +
     '</b> · শুধু বাংলাদেশ/Only BD <b>' + ((a.scopes || {}).bd || 0) + '</b></p>' +
     '<p>আগ্রহ / Interests: ' + agg(a.interests) + '</p>' +
-    '<p>🎓 Campus chat (শ্রীপুর সরকারি কলেজ): <b>' + (a.campusChats || 0) + '</b></p>' +
+     '<p>🎓 Campus chat (শ্রীপুর সরকারি কলেজ): <b>' + (a.campusChats || 0) + '</b> · 🌍 World chat: <b>' + (a.worldChats || 0) + '</b></p>' +
     '<p>Programme: ' + agg(a.programs) + '</p>' +
     '<p>Mood: ' + agg(a.moods) + '</p>';
   const live = d.live || {}, mod = d.moderation || {}, ss = d.siteState || {};
@@ -135,7 +151,8 @@ async function load() {
   $('messages').innerHTML = d.messages.length ? d.messages.map(m =>
     '<div class="listitem"><b>' + esc(m.name || 'Anonymous') + '</b>' +
     (m.contact ? ' · ' + esc(m.contact) : '') +
-    '<br>' + esc(m.message) + '<br><span class="small">' + when(m.at) + '</span></div>').join('')
+     '<br>' + esc(m.message) + '<br><span class="small">' + when(m.at) + '</span> ' +
+    '<button type="button" class="ghost" data-delmsg="' + esc(m.id) + '">🗑️ মুছুন / Delete</button></div>').join('')
     : '<p class="small">কোনো বার্তা নেই। No messages.</p>';
   $('comments').innerHTML = d.comments.length ? d.comments.map(c =>
     '<div class="listitem">' + esc(c.avatar) + ' <b>' + esc(c.codename) + '</b> ' + stars(c.stars) +
@@ -148,6 +165,12 @@ async function load() {
       { method: 'DELETE', headers: { 'x-admin-key': adminKey } });
     load();
   });
+  document.querySelectorAll('[data-delmsg]').forEach(b => b.onclick = async () => {
+    if (!confirm('এই private message মুছবেন? Delete this message?')) return;
+    await fetch('/api/admin/messages/' + encodeURIComponent(b.dataset.delmsg),
+      { method: 'DELETE', headers: { 'x-admin-key': adminKey } });
+    load();
+  });
 }
 async function adminAction(body) {
   const r = await fetch('/api/admin/action', { method: 'POST',
@@ -156,6 +179,10 @@ async function adminAction(body) {
   return r.json().catch(() => ({}));
 }
 $('refreshBtn').onclick = () => load();
+$('ratingsResetBtn').onclick = async () => { if (!confirm('সব rating হিসাব মুছবেন?')) return;
+  await adminAction({ action: 'ratings_reset' }); load(); };
+$('commentsClearBtn').onclick = async () => { if (!confirm('সব public মতামত মুছবেন?')) return;
+  await adminAction({ action: 'comments_clear' }); load(); };
 $('announceBtn').onclick = async () => { await adminAction({ action: 'announcement', text: $('announceInput').value }); load(); };
 $('announceClearBtn').onclick = async () => { await adminAction({ action: 'announcement_clear' }); load(); };
 $('maintOnBtn').onclick = async () => { if (!confirm('Maintenance চালু করলে নতুন chat শুরু হবে না। নিশ্চিত?')) return;
