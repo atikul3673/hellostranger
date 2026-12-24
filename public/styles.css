@@ -300,3 +300,18 @@ body.campus-view .worldOnly{display:none!important}
 .ticker:hover .tickerTrack,.ticker:active .tickerTrack{animation-play-state:paused}
 @keyframes tickerScroll{from{transform:translateX(0)}to{transform:translateX(-100%)}}
 @media (prefers-reduced-motion: reduce){.ticker{white-space:normal}.tickerTrack{animation:none;padding-left:12px;padding-right:12px}}
+
+/* mobile layout fixes 2026-12-24: chat header, footer/composer, banner caption */
+.peerbar{flex-wrap:wrap}
+.peerinfo{flex:1 1 170px;min-width:150px}
+#peerSub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body[data-view="chat"] footer,body[data-view="group"] footer{display:none}
+.campusBannerCaption{left:52px;right:52px}
+@media(max-width:640px){
+  .peerbar{gap:5px}
+  .peerbar .iconbtn{width:34px;height:34px;font-size:15px}
+  #peerTitle{font-size:16px}
+  #composer{gap:6px;padding:8px}
+  #composer button{padding:0 10px;min-height:46px}
+  #msgInput{padding:11px 10px}
+}

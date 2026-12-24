@@ -400,6 +400,7 @@ function beep() {
   try { const ctx = new (window.AudioContext || window.webkitAudioContext)(); const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = 880; g.gain.value = 0.06; o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + 0.15); } catch {}
 }
 function show(view) {
+  document.body.dataset.view = view;
   ['home', 'chat', 'voice', 'friends', 'history', 'settings', 'saved', 'group'].forEach(v => $('view-' + v).hidden = v !== view);
   $('tabs').hidden = view === 'home';
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === view));
