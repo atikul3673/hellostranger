@@ -925,6 +925,7 @@ function guardedSend(text, voice, done) {
 }
 $('composer').onsubmit = e => {
   e.preventDefault();
+  $('stickerPicker').hidden = true;
   const text = $('msgInput').value.trim(); if (!text || !peer) return;
   guardedSend(text, false, () => { $('msgInput').value = ''; sendWs({ type: 'typing', typing: false }); });
 };
@@ -1252,8 +1253,8 @@ $('stickerBtn').onclick = () => {
     STICKERS.forEach(emoji => {
       const b = document.createElement('button'); b.type = 'button'; b.textContent = emoji;
       b.onclick = () => {
-        if (!peer) { sysMsg(t('waitMatch')); return; }
         picker.hidden = true;
+        if (!peer) { sysMsg(t('waitMatch')); return; }
         stickerBubble(emoji, true);
         sendWs({ type: 'sticker', emoji });
       };
@@ -1262,6 +1263,15 @@ $('stickerBtn').onclick = () => {
   }
   picker.hidden = !picker.hidden;
 };
+/* tap outside the sticker panel (or press Escape) to close it */
+document.addEventListener('click', e => {
+  const picker = $('stickerPicker');
+  if (picker.hidden) return;
+  if (!picker.contains(e.target) && !$('stickerBtn').contains(e.target)) picker.hidden = true;
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') $('stickerPicker').hidden = true;
+});
 $('iceBtn').onclick = sendIcebreaker;
 $('copyLinkBtn').onclick = () => copyText(SITE_URL);
 $('copyCampusBtn').onclick = () => copyText(CAMPUS_URL);
