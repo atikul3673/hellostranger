@@ -14,6 +14,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { WebSocketServer } = require('ws');
+let dbPool = null, dbConnected = false; // optional Postgres (DATABASE_URL)
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -152,10 +153,12 @@ function endChatRecord(client, reason) {
   if (partner && partner.chatKey === key) partner.chatKey = null;
   if (!rec) return;
   const endedAt = Date.now();
-  chatHistory.push({ startedAt: rec.startedAt, endedAt,
+  const doneRec = { startedAt: rec.startedAt, endedAt,
     durationSec: Math.max(0, Math.round((endedAt - rec.startedAt) / 1000)),
     mode: rec.mode, campus: rec.campus, messages: rec.messages,
-    endedBy: String(reason || 'left').slice(0, 32) });
+    endedBy: String(reason || 'left').slice(0, 32) };
+  chatHistory.push(doneRec);
+  persistChatRecord(doneRec); // metadata only, never content
   if (chatHistory.length > 200) chatHistory.splice(0, chatHistory.length - 200);
 }
 function historySummary() {
@@ -175,7 +178,8 @@ function historySummary() {
   const totalMessages = done.reduce((n, c) => n + c.messages, 0) +
     [...activeChatRecs.values()].reduce((n, c) => n + c.messages, 0);
   return {
-    note: 'Memory only: resets on server restart/redeploy until a database is added. No chat content or identity is stored.',
+    note: dbConnected ? 'Database-এ স্থায়ীভাবে জমা হচ্ছে (শুধু হিসাব, chat-এর লেখা নয়)। Stored permanently in database (counts/metadata only, never chat content).' : 'Memory only: resets on server restart/redeploy until a database is added. No chat content or identity is stored.',
+    dbConnected,
     timezone: 'Asia/Dhaka', today, hourly, daily,
     summary: {
       totalChats: analytics.chatsStarted,
@@ -236,6 +240,119 @@ function analyticsSummary() {
 // ---------- site state + moderation (memory only, no chat content) ----------
 const siteState = { announcement: '', maintenance: false, maintenanceMsg: '' };
 const moderation = { linkAttempts: 0, linkRestrictions: 0, reports: 0, blocks: 0, reportRestrictions: 0 };
+// ---------- optional Postgres persistence (DATABASE_URL) ----------
+// Without DATABASE_URL everything stays in memory exactly as before.
+// With it (Neon/Supabase free Postgres): analytics counters + hourly/daily
+// buckets, ratings, public comments, private developer messages, moderation
+// counters and site state are snapshotted to hs_state; each finished chat's
+// anonymous metadata (time/mode/duration/message COUNT) goes to hs_chats.
+// Chat content and identity are NEVER stored anywhere.
+function serializeState() {
+  const bucket = b => ({ visits: b.visits || 0, chats: b.chats || 0,
+    unique: [...(b.unique || [])].slice(-5000) });
+  const byDay = {}, byHour = {};
+  for (const [day, b] of Object.entries(analytics.byDay)) byDay[day] = bucket(b);
+  for (const [day, hours] of Object.entries(analytics.byHour))
+    byHour[day] = hours.map(bucket);
+  return { v: 1,
+    analytics: { visits: analytics.visits, unique: [...analytics.unique].slice(-10000),
+      byDay, byHour, chatsStarted: analytics.chatsStarted,
+      voiceCallsStarted: analytics.voiceCallsStarted, countries: analytics.countries,
+      districts: analytics.districts, scopes: analytics.scopes,
+      interests: analytics.interests, referrers: analytics.referrers,
+      campusChats: analytics.campusChats, programs: analytics.programs, moods: analytics.moods },
+    ratingAgg, publicComments: publicComments.slice(-500),
+    devMessages: devMessages.slice(-500), moderation, siteState };
+}
+function restoreState(st) {
+  if (!st || st.v !== 1) return;
+  const a = st.analytics || {};
+  const num = v => Math.max(0, Number(v) || 0);
+  const obj = v => (v && typeof v === 'object' && !Array.isArray(v)) ? v : {};
+  analytics.visits = num(a.visits);
+  analytics.unique = new Set(Array.isArray(a.unique) ? a.unique.map(String) : []);
+  analytics.chatsStarted = num(a.chatsStarted);
+  analytics.voiceCallsStarted = num(a.voiceCallsStarted);
+  analytics.campusChats = num(a.campusChats);
+  for (const k of ['countries','districts','interests','programs','moods'])
+    analytics[k] = obj(a[k]);
+  analytics.scopes = { world: num((a.scopes || {}).world), bd: num((a.scopes || {}).bd) };
+  analytics.referrers = { facebook: 0, google: 0, direct: 0, other: 0, ...obj(a.referrers) };
+  const unbucket = b => ({ visits: num(b && b.visits), chats: num(b && b.chats),
+    unique: new Set(Array.isArray(b && b.unique) ? b.unique.map(String) : []) });
+  analytics.byDay = {}; analytics.byHour = {};
+  for (const [day, b] of Object.entries(obj(a.byDay))) analytics.byDay[day] = unbucket(b);
+  for (const [day, hours] of Object.entries(obj(a.byHour)))
+    if (Array.isArray(hours)) analytics.byHour[day] =
+      Array.from({ length: 24 }, (_, h) => unbucket(hours[h]));
+  pruneBuckets();
+  if (st.ratingAgg) { ratingAgg.count = num(st.ratingAgg.count);
+    ratingAgg.stars = num(st.ratingAgg.stars); ratingAgg.tags = obj(st.ratingAgg.tags); }
+  if (Array.isArray(st.publicComments))
+    publicComments.push(...st.publicComments.slice(-500));
+  if (Array.isArray(st.devMessages)) devMessages.push(...st.devMessages.slice(-500));
+  if (st.moderation) for (const k of Object.keys(moderation))
+    moderation[k] = num(st.moderation[k]);
+  if (st.siteState) { siteState.announcement = cleanText(st.siteState.announcement, 300);
+    siteState.maintenance = st.siteState.maintenance === true;
+    siteState.maintenanceMsg = cleanText(st.siteState.maintenanceMsg, 300); }
+}
+let lastSavedJson = '';
+async function saveStateToDb() {
+  if (!dbPool || !dbConnected) return;
+  try {
+    const json = JSON.stringify(serializeState());
+    if (json === lastSavedJson) return; // unchanged: skip write
+    await dbPool.query(
+      `INSERT INTO hs_state (key, value, updated_at) VALUES ('main', $1::jsonb, now())
+       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`, [json]);
+    lastSavedJson = json;
+  } catch (e) { console.error('DB save failed:', e.message); }
+}
+function persistChatRecord(rec) {
+  if (!dbPool || !dbConnected) return;
+  dbPool.query(
+    `INSERT INTO hs_chats (started_at, ended_at, duration_sec, mode, campus, messages, ended_by)
+     VALUES (to_timestamp($1/1000.0), to_timestamp($2/1000.0), $3, $4, $5, $6, $7)`,
+    [rec.startedAt, rec.endedAt, rec.durationSec, rec.mode, rec.campus, rec.messages, rec.endedBy])
+    .catch(e => console.error('DB chat save failed:', e.message));
+}
+async function initDb() {
+  const url = process.env.DATABASE_URL;
+  if (!url) { console.log('DATABASE_URL not set: analytics in memory only.'); return; }
+  try {
+    const { Pool } = require('pg');
+    const local = /localhost|127\.0\.0\.1/.test(url);
+    dbPool = new Pool({ connectionString: url, max: 3,
+      ssl: local ? false : { rejectUnauthorized: false } });
+    dbPool.on('error', e => console.error('DB pool error:', e.message));
+    await dbPool.query(`CREATE TABLE IF NOT EXISTS hs_state (
+      key text PRIMARY KEY, value jsonb NOT NULL, updated_at timestamptz DEFAULT now())`);
+    await dbPool.query(`CREATE TABLE IF NOT EXISTS hs_chats (
+      id bigserial PRIMARY KEY, started_at timestamptz, ended_at timestamptz,
+      duration_sec int, mode text, campus boolean, messages int, ended_by text)`);
+    const st = await dbPool.query(`SELECT value FROM hs_state WHERE key = 'main'`);
+    if (st.rows[0]) restoreState(st.rows[0].value);
+    const chats = await dbPool.query(
+      `SELECT extract(epoch from started_at)*1000 AS started_at,
+              extract(epoch from ended_at)*1000 AS ended_at,
+              duration_sec, mode, campus, messages, ended_by
+       FROM hs_chats ORDER BY id DESC LIMIT 200`);
+    chatHistory.push(...chats.rows.reverse().map(r => ({
+      startedAt: Math.round(Number(r.started_at)), endedAt: Math.round(Number(r.ended_at)),
+      durationSec: Number(r.duration_sec) || 0, mode: r.mode === 'voice' ? 'voice' : 'text',
+      campus: !!r.campus, messages: Number(r.messages) || 0,
+      endedBy: String(r.ended_by || 'left').slice(0, 32) })));
+    dbConnected = true;
+    lastSavedJson = JSON.stringify(serializeState());
+    const timer = setInterval(saveStateToDb, 10000); // write-through, debounced by change-check
+    if (timer.unref) timer.unref();
+    console.log('Database connected: analytics persist permanently.');
+  } catch (e) {
+    dbConnected = false; dbPool = null;
+    console.error('Database init failed, memory-only mode:', e.message);
+  }
+}
 function clientIp(req) {
   return String((req.headers['x-forwarded-for'] || '').split(',')[0] || req.socket.remoteAddress || '').trim();
 }
@@ -319,7 +436,7 @@ const server = http.createServer((req, res) => {
       live: (typeof overviewStats === 'function') ? overviewStats() : {},
       users: adminUsers(), rooms: adminRooms(), restricted: adminRestricted(),
       siteState: { ...siteState }, moderation: { ...moderation },
-      history: historySummary()
+      history: historySummary(), dbConnected
     });
   }
   // ----- admin JSON API (x-admin-key header required; no chat content ever) -----
@@ -329,7 +446,7 @@ const server = http.createServer((req, res) => {
     const part = urlPath.slice('/api/admin/'.length);
     if (part === 'stats') return jsonRes(res, 200, { analytics: analyticsSummary(),
       live: overviewStats(), moderation: { ...moderation }, siteState: { ...siteState },
-      summary: reviewSummary() });
+      summary: reviewSummary(), dbConnected });
     if (part === 'users') return jsonRes(res, 200, { users: adminUsers() });
     if (part === 'rooms') return jsonRes(res, 200, { rooms: adminRooms() });
     if (part === 'restricted') return jsonRes(res, 200, { restricted: adminRestricted() });
@@ -1487,6 +1604,9 @@ wss.on('connection', (ws, req) => {
 });
 
 if (require.main === module) {
-  server.listen(PORT, () => console.log(`HelloStranger running at http://localhost:${PORT}`));
+  initDb().finally(() =>
+    server.listen(PORT, () => console.log(`HelloStranger running at http://localhost:${PORT}`)));
+  const flush = () => { saveStateToDb().finally(() => process.exit(0)); };
+  process.on('SIGTERM', flush); process.on('SIGINT', flush);
 }
 module.exports = { server, clients };

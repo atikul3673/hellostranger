@@ -11,7 +11,7 @@
 <main>
   <h1 style="font-size:30px">🔒 HelloStranger Admin</h1>
   <p class="small">ব্যক্তিগত inbox — শুধু developer-এর জন্য। Private inbox — developer only.</p>
-  <p class="small">⚠️ মতামত, বার্তা ও visitor হিসাব server-এর memory-তে থাকে; server restart/redeploy হলে মুছে যাবে। Reviews, messages and visitor counts live in server memory and reset on restart/redeploy.</p>
+  <p class="small" id="dbNoteTop">⚠️ মতামত, বার্তা ও visitor হিসাব server-এর memory-তে থাকে; server restart/redeploy হলে মুছে যাবে। Reviews, messages and visitor counts live in server memory and reset on restart/redeploy.</p>
   <form id="keyForm" class="card">
     <label class="field"><span>Admin key / গোপন key</span>
       <input id="keyInput" type="password" autocomplete="current-password"></label>
@@ -48,7 +48,7 @@
       <div id="dayChart"></div>
       <p><b>সাম্প্রতিক chat / Recent chats</b> <span class="small">(শুধু সময়, ধরন, কতক্ষণ, message সংখ্যা — লেখা বা পরিচয় নয়)</span></p>
       <div id="recentChats"></div>
-      <p class="small">⚠️ এই chart/history server-এর memory-তে থাকে; restart/redeploy হলে reset হবে (database যোগ হলে স্থায়ী হবে)।</p></div>
+      <p class="small" id="dbNoteChart">⚠️ এই chart/history server-এর memory-তে থাকে; restart/redeploy হলে reset হবে (database যোগ হলে স্থায়ী হবে)।</p></div>
     <div class="card"><h3>Rating summary / সারসংক্ষেপ</h3><div id="summary"></div>
       <button type="button" class="ghost" id="ratingsResetBtn">🗑️ Rating হিসাব মুছুন / Reset ratings</button></div>
     <div class="card"><h3>✉️ Private messages / ব্যক্তিগত বার্তা</h3><div id="messages"></div></div>
@@ -92,6 +92,10 @@ async function load() {
   const d = await r.json();
   $('adminBody').hidden = false;
   const a = d.analytics || {};
+  if (d.dbConnected) {
+    const t = '✅ database-এ স্থায়ীভাবে জমা হচ্ছে — restart/redeploy হলেও হিসাব থাকবে। Stored permanently in database.';
+    $('dbNoteTop').textContent = t; $('dbNoteChart').textContent = t;
+  }
   const agg = obj => Object.entries(obj || {}).sort((x, y) => y[1] - x[1])
     .map(([k, v]) => esc(k) + ': <b>' + v + '</b>').join(' · ') || '—';
   const ref = a.referrers || {};

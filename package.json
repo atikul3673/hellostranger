@@ -1,5 +1,6 @@
 {
   "dependencies": {
+    "pg": "^8.23.1",
     "ws": "^8.18.0"
   },
   "description": "HelloStranger - anonymous one-to-one chat with consent-based audio/video calls. No sign-up.",
