@@ -1443,10 +1443,11 @@ wss.on('connection', (ws, req) => {
         if (client.aiPartner) {
           send(client, { type: 'call_decline' });
           aiSay(client, AI_TEXT[client.lang === 'bn' ? 'bn' : 'en'].callNo, 600);
-        } else relay({ type: 'call_request', kind: msg.kind === 'video' ? 'video' : 'audio' });
+        } else if (msg.kind === 'video') send(client, { type: 'call_decline' }); // video calls disabled by owner
+        else relay({ type: 'call_request', kind: 'audio' });
         break;
       }
-      case 'call_accept': relay({ type: 'call_accept', kind: msg.kind === 'video' ? 'video' : 'audio' }); break;
+      case 'call_accept': if (msg.kind !== 'video') relay({ type: 'call_accept', kind: 'audio' }); break;
       case 'call_decline': relay({ type: 'call_decline' }); break;
       case 'call_end': relay({ type: 'call_end' }); break;
       case 'signal': relay({ type: 'signal', data: msg.data }); break; // SDP offer/answer + ICE, pass-through

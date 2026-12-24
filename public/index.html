@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>HelloStranger — Talk to a stranger. No sign-up.</title>
-<meta name="description" content="HelloStranger: press start and chat one-to-one with a random stranger anywhere in the world. No account, no profile. Text first, audio or video call only if you both agree.">
+<meta name="description" content="HelloStranger: press start and chat one-to-one with a random stranger anywhere in the world. No account, no profile. Text first, audio call only if you both agree.">
 <meta property="og:title" content="HelloStranger — Talk to a stranger">
 <meta property="og:description" content="No sign-up. One random stranger, one chat. Call only with both sides' consent.">
 <meta property="og:type" content="website">
@@ -50,7 +50,7 @@
     <p class="lead worldOnly" data-i18n="lead">Press start and you're talking to someone new, anywhere in the world. No account, no profile, and your messages are never stored on our server.</p>
     <ul class="points worldOnly">
       <li data-i18n="p1">✍️ Text first, no sign-up</li>
-      <li data-i18n="p2">📞 Audio / video call only if both of you agree</li>
+      <li data-i18n="p2">📞 Audio call only if both of you agree</li>
       <li data-i18n="p3">🎮 Games inside the chat</li>
       <li data-i18n="p4">⏭️ Skip whenever you like</li>
     </ul>
@@ -66,7 +66,7 @@
       <div class="campusBadge" data-i18n="campusBadge">🎓 Campus mode</div>
       <h2 class="campusTitle">শ্রীপুর সরকারি কলেজ</h2>
       <p class="campusSub" data-i18n="campusSub">Sreepur Government College students — chat anonymously with your own campus.</p>
-      <p class="campusTextFirst" data-i18n="campusTextFirst">💬 Text chat first — easy for everyone. Voice/video call inside only if both agree.</p>
+      <p class="campusTextFirst" data-i18n="campusTextFirst">💬 Text chat first — easy for everyone. Voice call inside only if both agree.</p>
       <p class="small" data-i18n="campusNote">A student initiative, not an official college service. Anyone can tap in — there is no student verification, so keep personal details private.</p>
       <p class="campusPlace" data-i18n="campusPlace">শ্রীপুর সরকারি কলেজ · গাজীপুর</p>
       <p class="campusAffil" data-i18n="campusAffil">🎓 নিজের campus, নিজের মানুষ</p>
@@ -101,7 +101,7 @@
         <ol class="howSteps">
           <li><b>01</b><span data-i18n="how1">Tick 18+ and press Start Chat — text chat begins first.</span></li>
           <li><b>02</b><span data-i18n="how2">You meet another campus student anonymously. Same programme is preferred first.</span></li>
-          <li><b>03</b><span data-i18n="how3">Voice/video only if both agree. Skip, report or block anytime.</span></li>
+          <li><b>03</b><span data-i18n="how3">Voice only if both agree. Skip, report or block anytime.</span></li>
         </ol>
         <div id="codeBox" class="codeBox">
           <h3 class="campusSecTitle" data-i18n="codeTitle">🔑 কোড দিয়ে যুক্ত হোন</h3>
@@ -182,7 +182,7 @@
         <button type="button" id="modeTextBtn" class="modeBtn modePrimary"><span data-i18n="modeText">💬 Text chat</span><small data-i18n="modeTextSub">Default · easy for everyone</small></button>
         <button type="button" id="modeVoiceBtn" class="modeBtn modeSecondary"><span data-i18n="modeVoice">🎙️ Voice chat</span><small data-i18n="modeVoiceSub">Only if you want</small></button>
       </div>
-      <p class="small" id="modeNote" data-i18n="modeNoteText">Everyone starts with text chat. Inside, voice/video call buttons are there — a call starts only if the other side accepts.</p>
+      <p class="small" id="modeNote" data-i18n="modeNoteText">Everyone starts with text chat. Inside, a voice call button is there — a call starts only if the other side accepts.</p>
     </div>
     <label class="row speedRow"><span><span data-i18n="speedLabel">⏱️ Speed আড্ডা (5 minutes)</span><small data-i18n="speedNote">If both of you turn this on, the chat runs for 5 minutes, then you can extend or move to the next person.</small></span>
       <input type="checkbox" id="speedToggle" class="switch"></label>
@@ -257,7 +257,6 @@
         <div id="peerSub" class="small" data-i18n="notStored">🔒 Not stored on server</div>
       </div>
       <button id="audioBtn" class="iconbtn callbtn" title="Request audio call" disabled>☎️</button>
-      <button id="videoBtn" class="iconbtn callbtn" title="Request video call" disabled>🎥</button>
       <button id="keepBtn" class="iconbtn" title="Keep in touch" disabled>🤝</button>
       <button id="reportBtn" class="iconbtn" title="Report" disabled>🚩</button>
       <button id="translateBtn" class="iconbtn active" title="Auto-translate Bangla ⇄ English">🌐</button>
@@ -266,12 +265,9 @@
     </div>
 
     <div id="callBox" hidden>
-      <video id="remoteVideo" autoplay playsinline></video>
-      <video id="localVideo" autoplay playsinline muted></video>
       <div id="callStatus">Calling…</div>
       <div class="callcontrols">
         <button id="muteBtn" data-i18n="mute">🎙️ Mute</button>
-        <button id="camBtn" data-i18n="camOff">📷 Camera off</button>
         <button id="endCallBtn" class="danger" data-i18n="endCall">End call</button>
       </div>
     </div>

@@ -1,6 +1,6 @@
 # HelloStranger
 
-Anonymous one-to-one chat with consent-based audio/video calls. No sign-up.
+Anonymous one-to-one chat with consent-based audio calls. No sign-up.
 
 Developed by Atikul Islam
 
