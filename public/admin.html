@@ -39,6 +39,16 @@
     <div class="card"><h3>⛔ Restricted / সাময়িক বন্ধ</h3><div id="restricted"></div></div>
     <div class="card"><h3>📊 Visitor হিসাব / Visitor analytics</h3><div id="analytics"></div>
       <p class="small">শুধু সংখ্যা — নাম, IP বা ব্যক্তিগত তথ্য রাখা হয় না। Counts only — no names, IPs or personal data.</p></div>
+    <div class="card"><h3>📈 Chat chart ও বিস্তারিত / Chat chart &amp; details</h3>
+      <div id="historySummary"></div>
+      <p><b>আজ ঘণ্টা অনুযায়ী / Today by hour (Asia/Dhaka)</b><br>
+      <span class="small">🟧 Visit &nbsp; 🟦 Chat শুরু</span></p>
+      <div id="hourChart"></div>
+      <p><b>শেষ ১৪ দিন / Last 14 days</b></p>
+      <div id="dayChart"></div>
+      <p><b>সাম্প্রতিক chat / Recent chats</b> <span class="small">(শুধু সময়, ধরন, কতক্ষণ, message সংখ্যা — লেখা বা পরিচয় নয়)</span></p>
+      <div id="recentChats"></div>
+      <p class="small">⚠️ এই chart/history server-এর memory-তে থাকে; restart/redeploy হলে reset হবে (database যোগ হলে স্থায়ী হবে)।</p></div>
     <div class="card"><h3>Rating summary / সারসংক্ষেপ</h3><div id="summary"></div>
       <button type="button" class="ghost" id="ratingsResetBtn">🗑️ Rating হিসাব মুছুন / Reset ratings</button></div>
     <div class="card"><h3>✉️ Private messages / ব্যক্তিগত বার্তা</h3><div id="messages"></div></div>
@@ -54,6 +64,7 @@
       <code>GET /api/admin/restricted</code> — সাময়িক বন্ধ user<br>
       <code>GET /api/admin/messages</code> — private developer message<br>
       <code>GET /api/admin/comments</code> — rating ও public comment<br>
+      <code>GET /api/admin/history</code> — ঘণ্টা/দিন অনুযায়ী chart, chat duration ও সাম্প্রতিক chat হিসাব<br>
       <code>GET /api/admin/site-state</code> — announcement/maintenance অবস্থা<br>
       <code>POST /api/admin/action</code> — control: announcement, announcement_clear, maintenance, group_clear, end_room, disconnect, restrict, unban, ratings_reset, comments_clear, messages_clear<br>
       <code>DELETE /api/admin/comments/:id</code> — একটি মতামত মুছুন<br>
@@ -103,6 +114,43 @@ async function load() {
      '<p>🎓 Campus chat (শ্রীপুর সরকারি কলেজ): <b>' + (a.campusChats || 0) + '</b> · 🌍 World chat: <b>' + (a.worldChats || 0) + '</b></p>' +
     '<p>Programme: ' + agg(a.programs) + '</p>' +
     '<p>Mood: ' + agg(a.moods) + '</p>';
+  const hist = d.history || {}, hs = hist.summary || {};
+  const fmtDur = sec => { sec = Math.round(sec || 0);
+    if (sec < 60) return sec + ' সেকেন্ড';
+    const m = Math.floor(sec / 60), r = sec % 60;
+    return m + ' মিনিট' + (r ? ' ' + r + ' সেকেন্ড' : ''); };
+  $('historySummary').innerHTML = '<div class="statGrid">' +
+    '<div class="stat"><b>' + (hs.totalChats || 0) + '</b><span>মোট chat<br>Total chats</span></div>' +
+    '<div class="stat"><b>' + fmtDur(hs.avgDurationSec) + '</b><span>গড় chat সময়<br>Avg duration</span></div>' +
+    '<div class="stat"><b>' + fmtDur(hs.longestDurationSec) + '</b><span>সবচেয়ে লম্বা chat<br>Longest chat</span></div>' +
+    '<div class="stat"><b>' + (hs.totalMessages || 0) + '</b><span>মোট message (সংখ্যা)<br>Total messages</span></div>' +
+    '<div class="stat"><b>' + (hs.campusChats || 0) + '</b><span>🎓 Campus chat</span></div>' +
+    '<div class="stat"><b>' + (hs.worldChats || 0) + '</b><span>🌍 World chat</span></div></div>';
+  const barChart = (rows, label) => {
+    const max = Math.max(1, ...rows.map(r => Math.max(r.visits || 0, r.chats || 0)));
+    return '<div style="display:flex;align-items:flex-end;gap:2px;height:120px;overflow-x:auto;padding-top:6px">' +
+      rows.map(r => '<div title="' + esc(label(r)) + ': visit ' + (r.visits || 0) +
+        ' (আলাদা ' + (r.unique || 0) + '), chat ' + (r.chats || 0) +
+        '" style="flex:1 0 14px;display:flex;align-items:flex-end;justify-content:center;gap:1px;height:100%">' +
+        '<div style="width:45%;background:#f5a623;border-radius:3px 3px 0 0;height:' +
+        Math.max(r.visits ? 4 : 0, Math.round((r.visits || 0) / max * 100)) + '%"></div>' +
+        '<div style="width:45%;background:#4a90d9;border-radius:3px 3px 0 0;height:' +
+        Math.max(r.chats ? 4 : 0, Math.round((r.chats || 0) / max * 100)) + '%"></div></div>').join('') +
+      '</div><div style="display:flex;gap:2px;overflow-x:auto">' +
+      rows.map(r => '<div style="flex:1 0 14px;text-align:center;font-size:10px;opacity:.75">' +
+        esc(label(r)) + '</div>').join('') + '</div>';
+  };
+  $('hourChart').innerHTML = barChart(hist.hourly || [], r => String(r.hour));
+  $('dayChart').innerHTML = barChart(hist.daily || [], r => String(r.day || '').slice(8));
+  $('recentChats').innerHTML = (hist.recentChats || []).length
+    ? '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:14px">' +
+      '<tr><th align="left">সময় / Time</th><th align="left">ধরন / Type</th>' +
+      '<th align="left">কতক্ষণ / Duration</th><th align="left">Message</th><th align="left">শেষ / Ended</th></tr>' +
+      hist.recentChats.map(c => '<tr><td>' + esc(when(c.startedAt)) + '</td><td>' +
+        (c.campus ? '🎓 Campus' : '🌍 World') + ' · ' + (c.mode === 'voice' ? '🎙️ Voice' : '💬 Text') +
+        '</td><td>' + fmtDur(c.durationSec) + '</td><td>' + (c.messages || 0) + '</td><td>' +
+        esc(c.endedBy || '') + '</td></tr>').join('') + '</table></div>'
+    : '<p class="small">এখনো শেষ হওয়া chat নেই। No finished chats yet.</p>';
   const live = d.live || {}, mod = d.moderation || {}, ss = d.siteState || {};
   $('live').innerHTML = '<div class="statGrid">' +
     '<div class="stat"><b>' + (live.online || 0) + '</b><span>Online</span></div>' +

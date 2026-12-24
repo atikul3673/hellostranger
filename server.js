@@ -91,7 +91,7 @@ function readJson(req, cb) {
 // Only a SHA-256 hash of a random browser id is kept for unique counting.
 // No IP address, name or personal data is stored.
 const analytics = {
-  visits: 0, unique: new Set(), byDay: {},
+  visits: 0, unique: new Set(), byDay: {}, byHour: {},
   chatsStarted: 0, voiceCallsStarted: 0,
   countries: {}, districts: {}, scopes: { world: 0, bd: 0 }, interests: {},
   referrers: { facebook: 0, google: 0, direct: 0, other: 0 },
@@ -100,6 +100,95 @@ const analytics = {
 function dhakaDay() {
   try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' }).format(new Date()); }
   catch { return new Date().toISOString().slice(0, 10); }
+}
+function dhakaParts(at) {
+  try {
+    const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka',
+      year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' })
+      .formatToParts(new Date(at || Date.now()));
+    const get = t => (parts.find(x => x.type === t) || {}).value || '';
+    return { day: get('year') + '-' + get('month') + '-' + get('day'),
+      hour: Math.min(23, Math.max(0, parseInt(get('hour'), 10) || 0)) };
+  } catch { const d = new Date(at || Date.now());
+    return { day: d.toISOString().slice(0, 10), hour: d.getUTCHours() }; }
+}
+function dayBucket(day) {
+  return analytics.byDay[day] || (analytics.byDay[day] = { visits: 0, unique: new Set(), chats: 0 });
+}
+function hourBucket(day, hour) {
+  const hours = analytics.byHour[day] || (analytics.byHour[day] =
+    Array.from({ length: 24 }, () => ({ visits: 0, unique: new Set(), chats: 0 })));
+  return hours[hour];
+}
+function pruneBuckets() {
+  const days = Object.keys(analytics.byDay).sort();
+  while (days.length > 14) { const old = days.shift();
+    delete analytics.byDay[old]; delete analytics.byHour[old]; }
+}
+// ---------- chat history (anonymous metadata only, memory only) ----------
+// Start/end/duration/mode/message COUNT only. Message content is NEVER stored.
+const chatHistory = [];        // last ~200 finished chats
+const activeChatRecs = new Map(); // key -> record of a running chat
+function startChatRecord(a, b, mode, campus) {
+  const key = [a.id, b.id].sort().join(':');
+  const rec = { startedAt: Date.now(), mode: mode === 'voice' ? 'voice' : 'text',
+    campus: !!campus, messages: 0 };
+  activeChatRecs.set(key, rec);
+  a.chatKey = key; b.chatKey = key;
+  const { day, hour } = dhakaParts(rec.startedAt);
+  dayBucket(day).chats++; hourBucket(day, hour).chats++; pruneBuckets();
+}
+function countChatMessage(client) {
+  const rec = client.chatKey ? activeChatRecs.get(client.chatKey) : null;
+  if (rec) rec.messages++;
+}
+function endChatRecord(client, reason) {
+  const key = client.chatKey;
+  if (!key) return;
+  const rec = activeChatRecs.get(key);
+  activeChatRecs.delete(key);
+  client.chatKey = null;
+  const partner = client.partnerId ? clients.get(client.partnerId) : null;
+  if (partner && partner.chatKey === key) partner.chatKey = null;
+  if (!rec) return;
+  const endedAt = Date.now();
+  chatHistory.push({ startedAt: rec.startedAt, endedAt,
+    durationSec: Math.max(0, Math.round((endedAt - rec.startedAt) / 1000)),
+    mode: rec.mode, campus: rec.campus, messages: rec.messages,
+    endedBy: String(reason || 'left').slice(0, 32) });
+  if (chatHistory.length > 200) chatHistory.splice(0, chatHistory.length - 200);
+}
+function historySummary() {
+  const today = dhakaDay();
+  const hours = analytics.byHour[today] || [];
+  const hourly = Array.from({ length: 24 }, (_, h) => {
+    const b = hours[h] || { visits: 0, unique: new Set(), chats: 0 };
+    return { hour: h, visits: b.visits, unique: b.unique.size, chats: b.chats };
+  });
+  const daily = [];
+  for (let i = 13; i >= 0; i--) {
+    const day = dhakaParts(Date.now() - i * 86400000).day;
+    const b = analytics.byDay[day] || { visits: 0, unique: new Set(), chats: 0 };
+    daily.push({ day, visits: b.visits, unique: b.unique.size, chats: b.chats || 0 });
+  }
+  const done = chatHistory;
+  const totalMessages = done.reduce((n, c) => n + c.messages, 0) +
+    [...activeChatRecs.values()].reduce((n, c) => n + c.messages, 0);
+  return {
+    note: 'Memory only: resets on server restart/redeploy until a database is added. No chat content or identity is stored.',
+    timezone: 'Asia/Dhaka', today, hourly, daily,
+    summary: {
+      totalChats: analytics.chatsStarted,
+      recordedChats: done.length, activeChats: activeChatRecs.size,
+      avgDurationSec: done.length ? Math.round(done.reduce((n, c) => n + c.durationSec, 0) / done.length) : 0,
+      longestDurationSec: done.length ? Math.max(...done.map(c => c.durationSec)) : 0,
+      totalMessages,
+      campusChats: analytics.campusChats,
+      worldChats: Math.max(0, analytics.chatsStarted - analytics.campusChats),
+      voiceChats: analytics.voiceCallsStarted
+    },
+    recentChats: done.slice(-50).reverse()
+  };
 }
 function referrerKind(ref) {
   const r = String(ref || '').toLowerCase();
@@ -113,10 +202,14 @@ function recordVisit(visitorId, referrer, country) {
   const hash = crypto.createHash('sha256').update(String(visitorId || '')).digest('hex').slice(0, 16);
   analytics.visits++;
   if (visitorId) analytics.unique.add(hash);
-  const day = dhakaDay();
-  const d = analytics.byDay[day] || (analytics.byDay[day] = { visits: 0, unique: new Set() });
+  const { day, hour } = dhakaParts();
+  const d = dayBucket(day);
   d.visits++;
   if (visitorId) d.unique.add(hash);
+  const hb = hourBucket(day, hour);
+  hb.visits++;
+  if (visitorId) hb.unique.add(hash);
+  pruneBuckets();
   analytics.referrers[referrerKind(referrer)]++;
   if (/^[A-Z]{2}$/.test(country || '')) bump(analytics.countries, country);
 }
@@ -225,7 +318,8 @@ const server = http.createServer((req, res) => {
       messages: devMessages.slice().reverse(),
       live: (typeof overviewStats === 'function') ? overviewStats() : {},
       users: adminUsers(), rooms: adminRooms(), restricted: adminRestricted(),
-      siteState: { ...siteState }, moderation: { ...moderation }
+      siteState: { ...siteState }, moderation: { ...moderation },
+      history: historySummary()
     });
   }
   // ----- admin JSON API (x-admin-key header required; no chat content ever) -----
@@ -242,6 +336,7 @@ const server = http.createServer((req, res) => {
     if (part === 'messages') return jsonRes(res, 200, { messages: devMessages.slice().reverse() });
     if (part === 'comments') return jsonRes(res, 200, { summary: reviewSummary(),
       comments: publicComments.slice().reverse() });
+    if (part === 'history') return jsonRes(res, 200, historySummary());
     if (part === 'site-state') return jsonRes(res, 200, { siteState: { ...siteState } });
     return jsonRes(res, 404, { error: 'not_found' });
   }
@@ -429,6 +524,7 @@ function tryMatch(client) {
     analytics.chatsStarted++;
     if (client.mode === 'voice') analytics.voiceCallsStarted++;
     if (client.campus) analytics.campusChats++;
+    startChatRecord(client, other, client.mode, client.campus);
     const shared = sharedInterests(client, other);
     send(client, { type: 'matched', ...publicInfo(other), sharedInterests: shared, speedChat: !!(client.speed && other.speed), initiator: true, selfCodename: client.codename || '', selfAvatar: client.avatar || '', fallback: !!(client.campus && client.fallbackWorld && !other.campus) });
     send(other, { type: 'matched', ...publicInfo(client), sharedInterests: shared, speedChat: !!(client.speed && other.speed), initiator: false, selfCodename: other.codename || '', selfAvatar: other.avatar || '', fallback: !!(other.campus && other.fallbackWorld && !client.campus) });
@@ -786,6 +882,7 @@ function offerHumanToAiUser(human) {
     h.partnerId = aiUser.id;
     clearAiTimers(h);
     analytics.chatsStarted++;
+    startChatRecord(aiUser, h, 'text', aiUser.campus);
     const shared = sharedInterests(aiUser, h);
     send(aiUser, { type: 'matched', ...publicInfo(h), sharedInterests: shared, speedChat: false, initiator: true });
     send(h, { type: 'matched', ...publicInfo(aiUser), sharedInterests: shared, speedChat: false, initiator: false });
@@ -803,6 +900,7 @@ function cancelOffer(aiUser, human, aiTextKey) {
 }
 
 function leavePartner(client, reason) {
+  endChatRecord(client, reason);
   clearCodeRoom(client, false);
   endAiChat(client);
   clearAiTimers(client);
@@ -1148,7 +1246,7 @@ wss.on('connection', (ws, req) => {
         const text = String(msg.text || '').slice(0, 2000);
         if (text && linkGuard(client, text)) break;
         if (text && client.aiPartner) aiSay(client, aiReply(client, text));
-        else if (text) relay({ type: 'chat', text, at: now, id: String(msg.id || '').slice(0, 64) });
+        else if (text) { countChatMessage(client); relay({ type: 'chat', text, at: now, id: String(msg.id || '').slice(0, 64) }); }
         break;
       }
       case 'typing': if (!client.aiPartner) relay({ type: 'typing', typing: !!msg.typing }); break;
@@ -1179,14 +1277,14 @@ wss.on('connection', (ws, req) => {
         const emoji = String(msg.emoji || '').slice(0, 8);
         if (!emoji) break;
         if (client.aiPartner) aiSay(client, emoji + ' 😊', 500);
-        else relay({ type: 'sticker', emoji, at: Date.now() });
+        else { countChatMessage(client); relay({ type: 'sticker', emoji, at: Date.now() }); }
         break;
       }
       case 'icebreaker': {
         const text = String(msg.text || '').slice(0, 300);
         if (!text || linkGuard(client, text)) break;
         if (client.aiPartner) { send(client, { type: 'icebreaker', text, self: true }); aiSay(client, aiReply(client, text)); }
-        else relay({ type: 'icebreaker', text, at: Date.now() });
+        else { countChatMessage(client); relay({ type: 'icebreaker', text, at: Date.now() }); }
         break;
       }
       case 'speed_extend': if (!client.aiPartner) relay({ type: 'speed_extend' }); break;
@@ -1325,6 +1423,7 @@ wss.on('connection', (ws, req) => {
         clearAiTimers(host); clearAiTimers(client);
         host.partnerId = client.id; client.partnerId = host.id;
         analytics.chatsStarted++; analytics.campusChats++;
+        startChatRecord(host, client, 'text', true);
         send(host, { type: 'matched', ...publicInfo(client), sharedInterests: [], speedChat: false, initiator: true, viaCode: true, selfCodename: host.codename || '', selfAvatar: host.avatar || '' });
         send(client, { type: 'matched', ...publicInfo(host), sharedInterests: [], speedChat: false, initiator: false, viaCode: true, selfCodename: client.codename || '', selfAvatar: client.avatar || '' });
         break;
